@@ -12,7 +12,7 @@
         "Linux VA"
     ],
     "vendor": "VENDOR",
-    "pak_icon": "",
+    "pak_icon": "icon.png",
     "pak_validation_script": {
         "script": ""
     },
