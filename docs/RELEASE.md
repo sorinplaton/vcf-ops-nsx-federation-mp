@@ -49,7 +49,9 @@ a release does not change the content of the pack.
       ```
 
       Without the variable, the workflow skips Docker Hub and publishes on `ghcr.io` only. Turn on immutable
-      tags on both Docker Hub repositories if the plan offers it.
+      tags on both Docker Hub repositories if the plan offers it, for the release tags only (a rule such as
+      `^[0-9]+\.[0-9]+\.[0-9]+.*$`): from 1.14.0 the workflow also moves `latest` to a stable release that is the
+      highest one, with the same digest, and an immutable `latest` makes it skip that with a warning.
 - [ ] **Environment `release`.** Repository Settings, Environments: required reviewer = the maintainer, deployment
       branches and tags = tag `v*`. Store the Docker Hub token as a secret of this environment, so that no other
       job can read it, and delete the repository-level copy:
