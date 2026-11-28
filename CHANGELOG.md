@@ -2,11 +2,13 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## Unreleased: 1.14.0-beta.1
+## 1.14.0 (2026-11-28)
 
-A lab-only beta, not published: no tag, no GitHub release, no image on ghcr.io or Docker Hub. Pack version 1.14.0;
-`1.14.0-beta.1` is only the tag of the adapter image built for the lab. [docs/BETA-LAB.md](docs/BETA-LAB.md) is the
-lab checklist and the rollback to 1.13.x. Object keys and metric names are unchanged.
+Pack version 1.14.0. The NSX calls move to the public API reference, with the calls of 1.13 as fallbacks, and the
+install no longer drives a browser. Object keys and metric names are unchanged, so an upgrade keeps every object and
+its history. Tested in the lab as the beta `1.14.0-beta.1` (NSX 9.1.1, VCF Operations 9.1.2): install over
+v1.13.7, the same 77 objects, four faults that each opened and cancelled their alert, and a rollback to v1.13.7
+([docs/BETA-LAB.md](docs/BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912)).
 
 - NSX calls:
   - Replication of each location: from the flow details of the Global Manager
@@ -31,16 +33,17 @@ lab checklist and the rollback to 1.13.x. Object keys and metric names are uncha
   9.1.2). `install_unsigned.sh` and `install_pak.py` do every step around the upload, with the local admin account,
   the certificate checked and no browser: they switch the setting on through the CaSA API
   (`/casa/upgrade/cluster/pak/allow_unsigned_pak`) and read it back, wait until VCF Operations reports the version of
-  the pack, switch the setting off again however the script ends, and stop and start the NSX Federation accounts,
+  the pack, switch the setting off again however the script ends (retrying while VCF Operations answers HTTP 412 at
+  the end of an install), and stop and start the NSX Federation accounts,
   which VCF Operations leaves FAILED after an install.
-- Tests: the Policy RTEP path, its fallback and the flow-details path, on temporary test data built from the
-  examples of the NSX 9.1.0 API reference (`tests/fixtures/policy_rtep_temporary.json`, replaced by lab recordings
-  in step 2 of docs/BETA-LAB.md); the install steps around the UI upload. One test changed: `test_flow_latency_is_kept_when_the_
+- Tests: the Policy RTEP path, its fallback and the flow-details path; the install steps around the UI upload. The
+  test data of the new calls is the lab recording `tests/fixtures/policy_rtep_recorded.json` once committed, and
+  until then `tests/fixtures/policy_rtep_temporary.json`, built from the examples of the NSX 9.1.0 API reference. One test changed: `test_flow_latency_is_kept_when_the_
   replication_status_call_fails` now expects the flows of a location covered by the flow details to come from them.
 - Lab tools: `tools/compare_runs.py` (two `localrun.py` outputs, every value that differs) and
   `tools/record_fixture.py` (records the new calls from a live NSX, anonymised like `tests/fixtures/federation.json`).
 
-Also in this beta, from the review merged in pull request 26 (no change to the adapter or the pack content):
+Also in this release, from the review merged in pull request 26 (no change to the adapter or the pack content):
 
 - `install/verify_pak.sh`: a pack without its `.sigstore.json` that names the release image
   (`sorinplaton/nsxfederation` on ghcr.io or Docker Hub) must have a verified image signature; before, it was

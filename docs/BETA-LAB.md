@@ -6,6 +6,9 @@ This beta exists only on the branch `beta/1.14.0` and in the lab. Nothing is pub
 - no image on `ghcr.io` or Docker Hub: the adapter image goes to the registry of the lab only;
 - no merge to `main`.
 
+This file is kept as the record of the lab test of 1.14.0: the release 1.14.0 is this beta, with the lab
+recording in place of the temporary test data and these findings in the docs.
+
 The pack version is `1.14.0` (`pack/manifest.txt`). `1.14.0-beta.1` is only the tag of the adapter image in the
 lab registry. The pack names its image by digest, so the tag is a label for people, not something the cloud proxy
 reads.
@@ -247,6 +250,9 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 
 ## What only the lab can confirm
 
+All answered in the lab run of 2026-11-28 (see "Findings of the lab run"), except the certificate fault of 2.7,
+which that lab cannot produce.
+
 - That NSX 9.1.1 answers the Policy `remote-tep-connectivity` calls with the shape of the API reference, and that
   the `audit` account may read them (the reference requires the permission "read", features `policy_ep_edge` and
   `site_admin`).
@@ -254,8 +260,7 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
   changes.
 - That the flow details cover every location, with a status per flow, so that the replication status call is not
   needed any more.
-- (answered, see "Findings of the lab run") Whether the upload of an unsigned pack works through CaSA once the
-  setting is on: it does not.
+- Whether the upload of an unsigned pack works through CaSA once the setting is on: it does not.
 - That the alerts fire in VCF Operations itself: the tests only evaluate the alert definitions offline.
 - The signature check of the image (2.8), which the environment of the review could not reach.
 
@@ -275,7 +280,8 @@ properties stop being updated and keep their last value.
 4. Check that the account reaches "Collecting" and that the objects are the ones of 2.0.
 
 If the rollback fails, revert VCF Operations to the snapshot of 2.0, if one was taken. The move to a lower pack
-version was done once in the lab run, from a 1.14.0 build to 1.13.7, and kept every object.
+version was done twice in the lab run, from a 1.14.0 build to 1.13.7 by hand and from 1.14.0-beta.1 to 1.13.7 with
+these steps, and kept every object.
 
 The image `localhost:5000/nsxfederation:1.14.0-beta.1` can stay in the lab registry; nothing outside the lab refers
 to it.
@@ -302,6 +308,28 @@ to it.
   the restart and the clean-up run once the install is seen.
 - The lab was on a 1.14.0 development build, not on 1.13.7. Installing the v1.13.7 release over it by hand (a lower
   pack version) kept every object: 98 in total, 77 live and 21 stale from before 1.9.0, no duplicate.
+
+### Phase 2 (VCF Operations)
+
+| Step | Result |
+| --- | --- |
+| 2.1 Build into the lab registry | Passed. Pack SHA-256 `a70b7ecb…881da8`, image tagged `1.14.0-beta.1` in the lab registry only |
+| 2.5 Install with `install_unsigned.sh` | Passed after commit 1179528 (the HTTP 412 above): setting on, UI upload, `installed: 1.14.0`, setting off, account restarted |
+| 2.6 After three cycles | Passed: the same 77 live objects, no duplicate, both new properties filled (`Policy API`, `flow details`), the same five open alerts as before the upgrade |
+| "Seen by the Global Manager" on the new path | Passed: 0.0 and 0.1 min on the two locations, no data gap |
+| 2.7 Fault 1, a Global Manager that does not answer | Passed: the alert opened on the Global Manager and cancelled once the address was removed |
+| 2.7 Fault 2, call budget | Passed at budget 10 (opened 18:59, cancelled 19:04 after the undo). At budget 50 nothing fires: this lab makes fewer calls than that per cycle |
+| 2.7 Fault 3, certificate trust `enforce` | Not run: the certificates of the lab are already trusted, so `enforce` changes nothing. The offline test covers it |
+| 2.7 Fault 5, Tier-0 BGP neighbor down | Passed: neighbor `10.1.6.1` of the Tier-0 of one location disabled through the NSX API; the alert opened after 8.5 min and cancelled after the neighbor was restored from its saved copy |
+| 2.7 Fault 4, inter-site BGP down | Passed, with lab problems: one edge put in NSX maintenance mode (NSX has no setting to shut one inter-site session). The inter-site alerts of the location, the edge node and its RTEP tunnels opened, and all cancelled by 22:15 |
+| 2.8 Signature check of the v1.13.7 pack | Passed: `adapter image signature: verified` |
+| Rollback to 1.13.7 with `install_unsigned.sh` | Passed: `installed: 1.13.0`, seven HTTP 412 answers then the setting off, account restarted, clean-up run, exit code 0 |
+
+What fault 4 showed about the lab, not the pack: NSX reported the maintenance-mode change as failed (error 8804)
+although the edge entered it, and the edge took 14 minutes to recover once taken out. The edges of that location are
+SMALL (2 vCPU) on hosts at 77–100% CPU, with 15–30% CPU ready; this also explains BGP flaps seen earlier that day. CPU
+reservations were then set on the four Tier-0 edges of the lab. An alert that depends on BGP timing can open later
+than the table of 2.7 suggests on a lab this loaded.
 
 ## What to send back
 

@@ -4,9 +4,8 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-On this branch the pack version is 1.14.0, built for the lab as the adapter image `1.14.0-beta.1`, which is not
-published ([docs/BETA-LAB.md](docs/BETA-LAB.md)). The latest release is 1.13.7, pack version 1.13.0: the release
-number changes with every publication, and the pack version changes only with the content of the pack.
+The pack version is 1.14.0, from release 1.14.0 on; releases 1.13.0 to 1.13.7 ship pack version 1.13.0. The
+release number changes with every publication, and the pack version changes only with the content of the pack.
 
 This is a community project under the MIT licence, not a Broadcom product. The pack is not signed by Broadcom and
 only reads from NSX. See [Support](#support).
@@ -69,8 +68,8 @@ type, metric, property and alert, with the condition and the recommendation of e
 - A diagnostics script for support requests (`install/diagnostics.py`), and troubleshooting in
   [docs/OPERATIONS.md](docs/OPERATIONS.md#troubleshooting).
 - Replication flows, last-seen time and onboarding status of each location, as on the Location Manager page of
-  NSX. One of these calls is not in the public NSX API reference
-  ([docs/OPERATIONS.md](docs/OPERATIONS.md#nsx-calls-outside-the-public-api-reference)).
+  NSX, from the flow details of the Global Manager. The call of 1.13, which is not in the public NSX API
+  reference, is kept only as a fallback ([docs/OPERATIONS.md](docs/OPERATIONS.md#nsx-calls-and-their-fallbacks)).
 - The federation alarms of a Local Manager that the built-in NSX integration monitors are left to that
   integration, so no alert is raised twice.
 - Four custom groups, five dashboards (Federation Overview, Location Matrix, Switchover Readiness, Inter-site
@@ -106,7 +105,7 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
 | `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: verify, scan, promote, install ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
-| `docs/BETA-LAB.md` | The lab checklist of the 1.14.0-beta.1 beta, its expected results and the rollback to 1.13.x |
+| `docs/BETA-LAB.md` | The lab test of 1.14.0 (as the beta 1.14.0-beta.1): checklist, findings, and the rollback to 1.13.x |
 | `docs/RELEASE.md` | Maintainer guide: the release workflow (tag, build, keyless signatures, ghcr.io and Docker Hub), the manual fallback, and what to do if the signing key is lost |
 | `pak-image/` | The image that carries the `.pak` on `ghcr.io` and Docker Hub, and its Docker Hub description |
 | `SECURITY.md`, `CHANGELOG.md` | How to report a vulnerability, what the pack can do, supply chain; the changes of each release |
@@ -199,10 +198,13 @@ Administration, Integrations, Accounts).
 
 The pack was tested in a lab with NSX 9.1.1 (two Global Managers, active and standby, and two locations), VCF
 Operations 9.1.1.0 and 9.1.2.0 and Integration SDK 1.3.1 (the PyPI release). Both bases of the adapter image,
-Debian 12 and Wolfi, were installed and collected there. Most alert definitions have never fired in the lab,
-because the lab has none of those faults. Offline, the test suite injects them one at a time and 85 of the 87
-alert definitions fire ([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations
-have not been tested.
+Debian 12 and Wolfi, were installed and collected there. For 1.14.0, four faults were made in the lab with the
+pack installed in VCF Operations 9.1.2 (an unreachable Global Manager, a call budget too small, a Tier-0 BGP
+neighbor down, an edge in maintenance mode for the inter-site BGP sessions), and each alert opened on its object
+and cancelled ([docs/BETA-LAB.md](docs/BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912));
+most other alert definitions have never fired in the lab, because the lab has none of those faults. Offline, the
+test suite injects them one at a time and 85 of the 87 alert definitions fire
+([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations have not been tested.
 
 ## Support
 
