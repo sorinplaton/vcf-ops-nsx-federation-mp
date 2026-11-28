@@ -35,8 +35,9 @@ class Resp:
 class FakeOps:
     """The CaSA setting, the installed version (a list: one value per poll), the accounts."""
 
-    def __init__(self, unsigned=False, versions=("1.13.0",), sticky=False, login=200):
+    def __init__(self, unsigned=False, versions=("1.13.0",), sticky=False, login=200, busy=0):
         self.unsigned, self.sticky, self.login = unsigned, sticky, login
+        self.busy = busy  # how many switch requests answer 412 (an install still running)
         self.versions = list(versions)
         self.calls = []
 
@@ -63,6 +64,9 @@ class FakeOps:
 
             def post(self, url, data=None, json=None, timeout=None):
                 fake.calls.append(("POST", url, data or json, self.auth, self.verify))
+                if url == CASA and fake.busy:
+                    fake.busy -= 1
+                    return Resp(412, {}, "Cluster is in PAK installing state.")
                 if url == CASA:
                     if not fake.sticky:
                         fake.unsigned = __import__("json").loads(data)["action"] == "ENABLE"
@@ -111,6 +115,18 @@ def test_the_unsigned_setting_is_switched_with_the_casa_api_and_read_back(ops, c
     assert mod.main(["install_pak.py", "unsigned", "status"]) == 0
 
 
+def test_the_switch_retries_while_an_install_still_runs(ops, capsys, monkeypatch):
+    """VCF Operations reports the new version before the install has finished, and answers 412 until then (lab)."""
+    mod, fake = ops(unsigned=True, busy=3)
+    assert mod.main(["install_pak.py", "unsigned", "disable"]) == 0 and fake.unsigned is False
+    assert capsys.readouterr().out.count("HTTP 412") == 3
+    mod, fake = ops(unsigned=True, busy=100)
+    monkeypatch.setenv("FEDMP_SWITCH_TIMEOUT_S", "0")
+    with pytest.raises(SystemExit) as e:
+        mod.main(["install_pak.py", "unsigned", "disable"])
+    assert e.value.code == 1 and "HTTP 412" in capsys.readouterr().err
+
+
 def test_a_setting_that_does_not_change_or_a_refused_login_is_an_error(ops, capsys):
     mod, _ = ops(sticky=True)
     with pytest.raises(SystemExit) as e:
@@ -156,7 +172,7 @@ def test_restart_stops_and_starts_every_nsx_federation_account(ops):
 
 
 # ---- install_unsigned.sh: the order of the steps, with the Python steps replaced by stubs that log their arguments
-def script(tmp_path, wait_rc=0):
+def script(tmp_path, wait_rc=0, disable_rc=0):
     d = tmp_path / "install"
     d.mkdir()
     shutil.copy(os.path.join(ROOT, "install", "install_unsigned.sh"), d)
@@ -164,7 +180,7 @@ def script(tmp_path, wait_rc=0):
     for name, rc in (("verify_pak.sh", 0), ("install_pak.py", None), ("cleanup_content.py", 0)):
         body = f'echo "{name} $*" >> {log}\n'
         if name == "install_pak.py":
-            body += f'[ "$1" = wait ] && exit {wait_rc}\nexit 0\n'
+            body += f'[ "$1" = wait ] && exit {wait_rc}\n[ "$2" = disable ] && exit {disable_rc}\nexit 0\n'
         (d / name).write_text("#!/bin/bash\n" + body)
         (d / name).chmod(0o755)
     shim = tmp_path / "bin"
@@ -191,3 +207,12 @@ def test_install_unsigned_switches_the_setting_off_when_the_install_is_not_seen(
     assert r.returncode != 0
     assert steps[-1] == ["install_pak.py", "unsigned"]  # the disable of the clean-up, after the failed wait
     assert ["install_pak.py", "restart"] not in steps
+
+
+def test_install_unsigned_still_restarts_and_cleans_up_when_the_switch_off_fails(tmp_path):
+    """The pack is installed: the accounts are restarted and the clean-up runs; the exit code says the setting may
+    still be on."""
+    r, steps = script(tmp_path, disable_rc=1)
+    assert r.returncode != 0
+    assert ["install_pak.py", "restart"] in steps and steps.count(["install_pak.py", "unsigned"]) == 3  # on, off, off again
+    assert "may still be on" in r.stderr

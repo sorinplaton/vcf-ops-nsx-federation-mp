@@ -754,7 +754,8 @@ the UI offers "Ignore the PAK file signature checking". `install_unsigned.sh` do
 1. checks the signatures (below);
 2. turns "Allow unsigned PAK installation" on through the CaSA API, and reads it back;
 3. prints what to do in the UI, and waits until VCF Operations reports the version of the pack;
-4. turns the setting off again, however the script ends, and reads it back;
+4. turns the setting off again, however the script ends, and reads it back (VCF Operations shows the new version
+   a few minutes before the install has fully finished, and refuses the change until then: the script retries);
 5. stops and starts the NSX Federation accounts, and deletes the alert, symptom and recommendation definitions an
    older version left behind.
 

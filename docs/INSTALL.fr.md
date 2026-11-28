@@ -788,7 +788,9 @@ Broadcom même quand « Allow unsigned PAK installation » est activée (testé 
 1. il vérifie les signatures (ci-dessous) ;
 2. il active « Allow unsigned PAK installation » par l'API CaSA, et relit l'état ;
 3. il affiche ce qu'il faut faire dans l'interface, et attend que VCF Operations indique la version du pack ;
-4. il désactive de nouveau l'option, quelle que soit l'issue du script, et relit l'état ;
+4. il désactive de nouveau l'option, quelle que soit l'issue du script, et relit l'état (VCF Operations affiche la
+   nouvelle version quelques minutes avant la fin complète de l'installation, et refuse le changement jusque-là : le
+   script réessaie) ;
 5. il arrête puis redémarre les comptes NSX Federation, et supprime les définitions d'alertes, de symptômes et de
    recommandations laissées par une version plus ancienne.
 

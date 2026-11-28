@@ -7,7 +7,8 @@
 #    image, must verify, or nothing is done; FEDMP_VERIFY=0 skips the check, FEDMP_VERIFY=1 requires it);
 # 2. turns "Allow unsigned PAK installation" on with the CaSA API, and reads it back;
 # 3. tells the administrator what to do in the UI, and waits until VCF Operations reports the version of the pack;
-# 4. turns the setting off again, however the script ends (success, failure, Ctrl-C), and reads it back;
+# 4. turns the setting off again, however the script ends (success, failure, Ctrl-C), and reads it back; VCF
+#    Operations refuses that while the install still runs (HTTP 412), so it retries for up to 15 minutes;
 # 5. stops and starts the NSX Federation accounts (VCF Operations leaves them FAILED after an install), and deletes
 #    the alert and symptom definitions an older version left behind (cleanup_content.py).
 #
@@ -49,9 +50,11 @@ This script waits for VCF Operations to report the new version, then switches th
 
 MSG
 python3 "$D/install_pak.py" wait "$PAK" || exit 1
-python3 "$D/install_pak.py" unsigned disable && switched=0 || exit 1
+# VCF Operations reports the version before the install has fully finished: the disable retries while it runs
+off=1; python3 "$D/install_pak.py" unsigned disable && { switched=0; off=0; }
+# the pack is installed: restart the accounts and clean up whatever the switch-off did
 python3 "$D/install_pak.py" restart || echo "WARNING: stop and start the NSX Federation accounts by hand" >&2
 # an upgrade keeps the definitions the new version no longer ships: delete those orphans (pack IDs only)
 python3 "$D/cleanup_content.py" "$PAK" --delete $([ "${OPS_INSECURE:-0}" = 1 ] && echo --insecure) \
   || echo "WARNING: orphan definitions were not all removed; run cleanup_content.py again" >&2
-rc=0
+rc=$off
