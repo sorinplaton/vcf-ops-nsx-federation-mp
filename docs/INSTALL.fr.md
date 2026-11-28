@@ -780,6 +780,13 @@ utilisent l'API d'administration du cluster de VCF Operations (CaSA) et son API 
 et son mot de passe (`OPS_PW`), et vérifient le certificat de VCF Operations avec le magasin du système, ou avec
 `OPS_CA` (`OPS_INSECURE=1` désactive la vérification, en laboratoire seulement).
 
+CaSA (Cluster and Slice Administration) est l'API d'administration des nœuds de VCF Operations, à l'adresse
+`https://<VCF Operations>/casa`. La console d'administration (`https://<VCF Operations>/admin`) s'appuie sur elle :
+état du cluster, mises à niveau, installation des packs, et réglages comme « Allow unsigned PAK installation ». Elle
+accepte le compte local `admin` en authentification basique, et chaque appliance la documente à
+`https://<VCF Operations>/casa/api-guide.html`. L'API suite (`/suite-api`) est l'autre API de VCF Operations, celle
+des objets, des adaptateurs et des alertes.
+
 Le téléversement lui-même reste dans l'interface. L'API de téléversement de CaSA refuse un pack sans signature
 Broadcom même quand « Allow unsigned PAK installation » est activée (testé sur VCF Operations 9.1.2 :
 `pak_manager.pakfile.no_signature`) ; seule l'interface propose « Ignore the PAK file signature checking ».

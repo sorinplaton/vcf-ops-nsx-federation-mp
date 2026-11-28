@@ -148,10 +148,10 @@ For planned work, use a VCF Operations maintenance schedule on the group "NSX Fe
   tunnel, gets a rate. The inter-site counter comes from the Policy API of the Local Manager, `GET
   /policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/<id>/edge-nodes/<id>/remote-tep-connectivity/bgp/summary`,
   one call per edge node (`GET /api/v1/transport-nodes/<id>/inter-site/bgp/summary` before 1.14.0, and as the
-  fallback; see [NSX calls and their fallbacks](#nsx-calls-and-their-fallbacks)). A drop since the previous cycle, with the session established in
-  the current cycle, raises a warning that stays for two cycles. A session that is down in the current cycle
-  raises no flap alert; the "not established" alert follows if it stays down. A restart of the edge resets the
-  counter, which gives a rate of 0 for that cycle, so a restart is not reported as a flap.
+  fallback; see [NSX calls and their fallbacks](#nsx-calls-and-their-fallbacks)). A drop since the previous cycle,
+  with the session established in the current cycle, raises a warning that stays for two cycles. A session that is
+  down in the current cycle raises no flap alert; the "not established" alert follows if it stays down. A restart of
+  the edge resets the counter, which gives a rate of 0 for that cycle, so a restart is not reported as a flap.
 
 ## Edge capacity and Tier-0 service routers
 

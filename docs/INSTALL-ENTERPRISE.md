@@ -119,6 +119,13 @@ ones the organisation chooses.
 VCF Operations installs a pack without this switch only when Broadcom signed it (KB 415279). For any other pack, an
 administrator turns on "Allow unsigned PAK installation" in the admin console, installs, and turns it off.
 
+The scripts switch it through CaSA. CaSA (Cluster and Slice Administration) is the administration API of the VCF
+Operations nodes, at `https://<VCF Operations>/casa`. The admin console (`https://<VCF Operations>/admin`) runs on
+it: cluster state, upgrades, pack installs, and settings such as "Allow unsigned PAK installation". It takes the
+local `admin` account with basic authentication, and each appliance documents it at
+`https://<VCF Operations>/casa/api-guide.html`. The suite API (`/suite-api`) is the other API of VCF Operations, the
+one for objects, adapters and alerts.
+
 - **Why there is no Broadcom signature.** This is a community pack under the MIT licence, published on GitHub. It
   is not a Broadcom product, so Broadcom does not sign it, and no third party can obtain that signature.
 - **How long the switch stays on.** For the length of the upload and install only. `install/install_unsigned.sh`
