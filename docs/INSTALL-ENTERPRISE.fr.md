@@ -125,6 +125,13 @@ VCF Operations n'installe un pack sans cette option que s'il est signé par Broa
 pack, un administrateur active « Allow unsigned PAK installation » dans la console d'administration, installe, puis
 désactive l'option.
 
+Les scripts changent cette option par CaSA. CaSA (Cluster and Slice Administration) est l'API d'administration des
+nœuds de VCF Operations, à l'adresse `https://<VCF Operations>/casa`. La console d'administration
+(`https://<VCF Operations>/admin`) s'appuie sur elle : état du cluster, mises à niveau, installation des packs, et
+réglages comme « Allow unsigned PAK installation ». Elle accepte le compte local `admin` en authentification
+basique, et chaque appliance la documente à `https://<VCF Operations>/casa/api-guide.html`. L'API suite (`/suite-api`) est l'autre API de VCF Operations, celle
+des objets, des adaptateurs et des alertes.
+
 - **Pourquoi il n'y a pas de signature Broadcom.** Il s'agit d'un pack communautaire sous licence MIT, publié sur
   GitHub. Ce n'est pas un produit Broadcom : Broadcom ne le signe pas, et aucun tiers ne peut obtenir cette
   signature.

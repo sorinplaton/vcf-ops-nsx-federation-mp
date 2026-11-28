@@ -11,8 +11,8 @@ licence text and minimum VCF Operations version of pull request 27 (tested on a 
 recording in place of the temporary test data, and these findings in the docs.
 
 The pack version is `1.14.0` (`pack/manifest.txt`). `1.14.0-beta.1` is only the tag of the adapter image in the
-lab registry. The pack names its image by digest, so the tag is a label for people, not something the cloud proxy
-reads.
+lab registry. The pack names its image by digest, and the cloud proxy reads only the digest: the tag is a label for
+people.
 
 ## What the beta changes
 
@@ -22,6 +22,9 @@ reads.
 | Inter-site (RTEP) data | `GET /api/v1/edge-clusters/{id}/inter-site/status`, `/api/v1/transport-nodes/{id}/inter-site/bgp/summary` and `/inter-site/statistics` (Manager API) | `GET /policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/{id}/remote-tep-connectivity/status`, `.../edge-nodes/{node}/remote-tep-connectivity/bgp/summary` and `/tunnels/statistics` (Policy API), with the Manager calls as the fallback |
 | Install | Headless Chrome driving calls internal to the VCF Operations UI | The upload is done by the administrator in the UI (the CaSA upload API refuses an unsigned pack); `install_unsigned.sh` does every step around it, with no browser and the certificate checked |
 | Unsigned-PAK setting | Switched on and off by the scripts, through the UI | Switched on and off by the script through the CaSA API (`/casa/upgrade/cluster/pak/allow_unsigned_pak`), read back each time, off again however the script ends |
+
+CaSA (Cluster and Slice Administration) is the administration API of the VCF Operations nodes, at
+`https://<VCF Operations>/casa`, the one the admin console runs on ([INSTALL.md](INSTALL.md#scripted)).
 
 Object keys and metric names do not change, so an upgrade keeps every object and its history. Two location
 properties are new: "Replication data source" (`replication_source`: `flow details` or `replication status`) and
@@ -135,7 +138,7 @@ python3 tools/compare_runs.py ~/run-1.13.7.txt ~/run-1.14.0.json --json ~/compar
 
 `compare_runs.py` lists every difference in three groups. `moves` are values that change between any two
 collections (ages, counters, call counts, clock offsets); `added` are the two new properties; `CHECK` is everything
-else. Expected in `CHECK`, and only this:
+else. `CHECK` should hold these two lines per location and nothing else:
 
 - [ ] `location ... metric sync|replication_flows`: the count of the flows of the flow details (2 per location
       expected) where 1.13 counted the 3 flows of the replication status.
@@ -236,7 +239,7 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 - [ ] Expected (no `.sigstore.json` next to the pack): `adapter image signature: verified (ghcr.io/sorinplaton/
       nsxfederation@sha256:67c648cd...)`.
 
-## Expected results, in short
+## Expected results
 
 | Check | Expected |
 | --- | --- |
@@ -249,21 +252,19 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 | Alerts (2.7) | each fault opens its alert on its object, and the alert cancels |
 | Signature check (2.8) | `adapter image signature: verified` |
 
-## What only the lab can confirm
+## What only the lab could confirm
 
-All answered in the lab run of 2026-11-28 (see "Findings of the lab run"), except the certificate fault of 2.7,
-which that lab cannot produce.
+The lab run of 2026-11-28 answered each of these ("Findings of the lab run" has the details):
 
-- That NSX 9.1.1 answers the Policy `remote-tep-connectivity` calls with the shape of the API reference, and that
-  the `audit` account may read them (the reference requires the permission "read", features `policy_ep_edge` and
-  `site_admin`).
-- That the Policy edge-node IDs map to the transport node IDs as the edge-node list says, so that no object key
-  changes.
-- That the flow details cover every location, with a status per flow, so that the replication status call is not
-  needed any more.
-- Whether the upload of an unsigned pack works through CaSA once the setting is on: it does not.
-- That the alerts fire in VCF Operations itself: the tests only evaluate the alert definitions offline.
-- The signature check of the image (2.8), which the environment of the review could not reach.
+- NSX 9.1.1 answers the Policy `remote-tep-connectivity` calls with the shape of the API reference, and the `audit`
+  account may read them (the reference requires the permission "read", features `policy_ep_edge` and `site_admin`).
+- The Policy edge-node IDs map to the transport node IDs as the edge-node list says, so no object key changes.
+- The flow details cover both locations of the lab, with a status per flow, so the replication status call is needed
+  only as a fallback.
+- The CaSA upload refuses an unsigned pack even with the setting on, so the upload stays in the UI.
+- The alerts fire in VCF Operations itself for four of the five faults of 2.7. The certificate fault cannot be made
+  in that lab, because its certificates are already trusted.
+- The image signature check of 2.8 passes on a host that reaches Sigstore and `ghcr.io`.
 
 ## Roll back to 1.13.x
 
@@ -292,8 +293,9 @@ to it.
 - Phase 1 (read-only) passed: the Policy `remote-tep-connectivity` calls answer on NSX 9.1.1 with the shape of the
   API reference and the `audit` account reads them; the Policy edge nodes map to the transport nodes (76 objects in
   1.13.7 and 1.14.0, same keys); the flow details cover both locations; `compare_runs.py` shows only the three
-  expected differences (two from commit 36db51d on, where "Seen by the Global Manager" comes from the flow details); the fallback with the Policy calls failing gives the same data and no data gap; the
-  recording replaces the temporary test data and every test passes on it.
+  expected differences (two since commit 36db51d, which takes "Seen by the Global Manager" from the flow details);
+  the fallback run, with every Policy call failing, gives the same data and no data gap; every test passes on the
+  recording that replaces the temporary test data.
 - "Allow unsigned PAK installation" has an API: `GET` and `POST /casa/upgrade/cluster/pak/allow_unsigned_pak`, with
   `{"action": "ENABLE"}` or `{"action": "DISABLE"}` (CaSA API guide of the appliance). KB 415279 shows only the admin
   console.
@@ -324,13 +326,13 @@ to it.
 | 2.7 Fault 5, Tier-0 BGP neighbor down | Passed: neighbor `10.1.6.1` of the Tier-0 of one location disabled through the NSX API; the alert opened after 8.5 min and cancelled after the neighbor was restored from its saved copy |
 | 2.7 Fault 4, inter-site BGP down | Passed, with lab problems: one edge put in NSX maintenance mode (NSX has no setting to shut one inter-site session). The inter-site alerts of the location, the edge node and its RTEP tunnels opened, and all cancelled by 22:15 |
 | 2.8 Signature check of the v1.13.7 pack | Passed: `adapter image signature: verified` |
-| Rollback to 1.13.7 with `install_unsigned.sh` | Passed: both signatures of v1.13.7 verified, `installed: 1.13.0`, seven HTTP 412 answers then the setting off, account restarted and collecting, 0 orphan definitions, exit code 0. After three cycles: the same 98 object IDs as in 2.0 (77 live, 21 stale), so the history is kept, the same account settings and the same five open alerts |
+| Rollback to 1.13.7 with `install_unsigned.sh` | Passed: both signatures of v1.13.7 verified, `installed: 1.13.0`, seven HTTP 412 answers then the setting off, account restarted and collecting, 0 orphan definitions, exit code 0. After three cycles, the same 98 object IDs as in 2.0 (77 live, 21 stale), which keeps the history; the account settings and the five open alerts are also unchanged |
 
-What fault 4 showed about the lab, not the pack: NSX reported the maintenance-mode change as failed (error 8804)
-although the edge entered it, and the edge took 14 minutes to recover once taken out. The edges of that location are
-SMALL (2 vCPU) on hosts at 77–100% CPU, with 15–30% CPU ready; this also explains BGP flaps seen earlier that day. CPU
-reservations were then set on the four Tier-0 edges of the lab. An alert that depends on BGP timing can open later
-than the table of 2.7 suggests on a lab this loaded.
+The problems of fault 4 came from the lab. NSX reported the maintenance-mode change as failed (error 8804) although
+the edge entered it, and the edge took 14 minutes to recover once taken out. The edges of that location are SMALL
+(2 vCPU) on hosts at 77 to 100% CPU, with 15 to 30% CPU ready, which also explains BGP flaps seen earlier that day.
+CPU reservations were then set on the four Tier-0 edges of the lab. On a lab this loaded, an alert that depends on BGP
+timing can open later than the table of 2.7 suggests.
 
 ## What to send back
 

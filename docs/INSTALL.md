@@ -747,6 +747,12 @@ Operations (CaSA) and its suite API with the local `admin` account and its passw
 certificate of VCF Operations against the system store, or against `OPS_CA` (`OPS_INSECURE=1` skips the check, lab
 only).
 
+CaSA (Cluster and Slice Administration) is the administration API of the VCF Operations nodes, at
+`https://<VCF Operations>/casa`. The admin console (`https://<VCF Operations>/admin`) runs on it: cluster state,
+upgrades, pack installs, and settings such as "Allow unsigned PAK installation". It takes the local `admin` account
+with basic authentication, and each appliance documents it at `https://<VCF Operations>/casa/api-guide.html`. The
+suite API (`/suite-api`) is the other API of VCF Operations, the one for objects, adapters and alerts.
+
 The upload itself stays in the UI. The CaSA upload API refuses a pack without a Broadcom signature even while
 "Allow unsigned PAK installation" is on (tested on VCF Operations 9.1.2: `pak_manager.pakfile.no_signature`); only
 the UI offers "Ignore the PAK file signature checking". `install_unsigned.sh` does every step around it:
@@ -792,8 +798,8 @@ Exit code 0 means the install was seen and the setting is off again. A line `WAR
 installation" may still be on` means the script could not switch it off: do it in the admin console
 (Administrator Settings, Security Settings). The accounts must be stopped and started after every install, by hand or
 by the script: VCF Operations starts them before the cloud proxy has loaded the new adapter, and leaves them FAILED. A
-reinstall of the version already installed cannot be seen by the script: it then asks you to press Enter once the UI
-shows the install completed. A line `WARNING: orphan definitions were not all removed` means only the clean-up after
+reinstall of the version already installed looks to the script like no install at all, so it asks you to press Enter
+once the UI shows the install completed. A line `WARNING: orphan definitions were not all removed` means only the clean-up after
 the install failed, usually on the certificate of VCF Operations (`OPS_CA` or `OPS_INSECURE` in the settings file);
 run `python3 install/cleanup_content.py "$PAK" --delete` once that variable is set.
 

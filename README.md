@@ -174,8 +174,9 @@ the adapter image. [SECURITY.md](SECURITY.md#supply-chain) describes the checks;
 up to 1.14.0, during the move to keyless signatures.
 
 The pack is not signed by Broadcom, so VCF Operations 9 refuses it until "Allow unsigned PAK installation" is
-turned on (Broadcom KB 415279: in the admin console; also through the CaSA API of the appliance). The cloud proxy must also trust the certificate of the
-registry. Part 2 of the blog shows both steps with screenshots.
+turned on (Broadcom KB 415279: in the admin console; also through CaSA, the cluster administration API of VCF
+Operations that the admin console runs on, [docs/INSTALL.md](docs/INSTALL.md#scripted)). The cloud proxy must also
+trust the certificate of the registry. Part 2 of the blog shows both steps with screenshots.
 
 The manual install is recommended for production: turn the setting on, upload the `.pak` under Administration,
 Integrations, Repository with "Ignore the PAK file signature checking", then turn the setting off.
