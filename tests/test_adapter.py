@@ -1126,7 +1126,10 @@ def test_flow_latency_is_kept_when_the_replication_status_call_fails(nsx):
     nsx.fail.append("/api/v1/federation/replication/gm/sites/")
     m = run()["location"]["site-a-wld01"]["m"]
     assert m["connectivity|gm_rtt_ms"] == 42 and m["sync|sync_queue_used_pct"] == 10.0
-    assert "sync|replication_flows" not in m  # that one does come from the failed call
+    # 1.14.0: the flow details cover site-a-wld01, so its flows come from them and the replication status call
+    # (which failed) is not made for it; it is still made, and fails, for site-a-wld03, which they do not cover
+    assert m["sync|replication_flows"] == 1 and m["sync|replication_flows_unhealthy"] == 0
+    assert "sync|replication_flows" not in run()["location"]["site-a-wld03"]["m"]
 
 
 def test_a_reset_of_the_session_drop_counter_gives_a_rate_of_zero(nsx, clock):
