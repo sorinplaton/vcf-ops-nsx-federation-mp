@@ -29,10 +29,12 @@ of the cluster that cannot be matched to its transport node, falls back to the M
 the fallback answers, the data is known, so the failed Policy call is not counted in "NSX API calls without an
 answer".
 
-Two values behave differently on the new replication path:
+Two values change meaning slightly on the new replication path:
 
-- "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) has no value: the flow details carry no such
-  time. It keeps a value for a location that falls back to the replication status call.
+- "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) is the time since the Global Manager last measured
+  the latency of the location (the newest `latency_measured_ts` of its flows), where 1.13 read `last_seen_online`
+  from the replication status. It keeps that older meaning for a location that falls back to the replication status
+  call.
 - "Replication flows" counts the flows between the Global Manager and the location in the flow details
   (`GM_TO_LM`, `LM_TO_GM`), where 1.13 counted the flows of the replication status (three in the lab:
   `LM_2_GM_ONBOARD_CONFIG`, `GM_2_LM`, `LM_2_GM_NOTIFICATION`). "Replication flows in error" counts the flows whose
@@ -131,8 +133,6 @@ python3 tools/compare_runs.py ~/run-1.13.7.txt ~/run-1.14.0.json --json ~/compar
 collections (ages, counters, call counts, clock offsets); `added` are the two new properties; `CHECK` is everything
 else. Expected in `CHECK`, and only this:
 
-- [ ] `location ... metric connectivity|gm_last_seen_minutes: only in the first run`, for each location (the flow
-      details carry no last-seen time).
 - [ ] `location ... metric sync|replication_flows`: the count of the flows of the flow details (2 per location
       expected) where 1.13 counted the 3 flows of the replication status.
 - [ ] `location ... property replication_state`: `GM_TO_LM: GOOD; LM_TO_GM: GOOD` where 1.13 showed
@@ -237,7 +237,7 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 | Check | Expected |
 | --- | --- |
 | Tests in the tooling image (2.2, and 2.4 on the recording) | all pass |
-| `compare_runs.py` 1.13.7 against 1.14.0 (2.3) | `CHECK` holds only the three expected lines of 2.3 |
+| `compare_runs.py` 1.13.7 against 1.14.0 (2.3) | `CHECK` holds only the two expected lines of 2.3 per location |
 | Fallback run (2.3) | `rtep_api` names the Manager API and the reason; no data gap |
 | `record_fixture.py` (2.4) | the recording is written, without a real value; tests pass on it |
 | Install (2.5) | `installed: 1.14.0`, the setting off again, the account restarted and collecting; exit code 0 |
@@ -285,7 +285,7 @@ to it.
 - Phase 1 (read-only) passed: the Policy `remote-tep-connectivity` calls answer on NSX 9.1.1 with the shape of the
   API reference and the `audit` account reads them; the Policy edge nodes map to the transport nodes (76 objects in
   1.13.7 and 1.14.0, same keys); the flow details cover both locations; `compare_runs.py` shows only the three
-  expected differences; the fallback with the Policy calls failing gives the same data and no data gap; the
+  expected differences (two from commit after 1179528 on: "Seen by the Global Manager" now comes from the flow details); the fallback with the Policy calls failing gives the same data and no data gap; the
   recording replaces the temporary test data and every test passes on it.
 - "Allow unsigned PAK installation" has an API: `GET` and `POST /casa/upgrade/cluster/pak/allow_unsigned_pak`, with
   `{"action": "ENABLE"}` or `{"action": "DISABLE"}` (CaSA API guide of the appliance). KB 415279 shows only the admin

@@ -9,6 +9,7 @@ pass unchanged on the recording."""
 import copy
 import json
 import os
+import time
 
 import pytest
 
@@ -248,7 +249,11 @@ def test_replication_comes_from_the_flow_details_when_they_cover_the_location(ns
         assert m["sync|replication_flows_unhealthy"] == sum(1 for _, st in states if st in adapter.FLOW_BAD)
         assert m.get("sync|sync_queue_used_pct") == summary[lo["p"]["site_path"]]["queue_pct"]
         assert m.get("connectivity|gm_rtt_ms") == summary[lo["p"]["site_path"]]["rtt_ms"]
-        assert "connectivity|gm_last_seen_minutes" not in m
+        measured = summary[lo["p"]["site_path"]]["measured_ms"]
+        if measured:  # the last time the Global Manager measured the location
+            assert abs(m["connectivity|gm_last_seen_minutes"] - (time.time() * 1000 - measured) / 60000.0) < 1
+        else:
+            assert "connectivity|gm_last_seen_minutes" not in m
     assert not [p for p in seen[GM] if p.startswith("/api/v1/federation/replication/")]
     assert fed(r)["m"]["collection|data_gaps"] == 0
 
@@ -299,3 +304,21 @@ def test_the_spelling_of_the_api_reference_example_is_read_too(nsx):
 
 def fed(r):
     return next(iter(r["federation"].values()))
+
+
+def test_last_seen_comes_from_the_newest_latency_measurement(nsx, monkeypatch):
+    import adapter
+    gm, a = "/global-infra/global-managers/gm-site-a", "/global-infra/sites/site-a-wld01"
+    now_ms = time.time() * 1000
+
+    def flow(src, dst, ts):
+        return {"flow_type": "GM_TO_LM", "cross_site_flow_info": {"status": "GOOD", "from_site_path": src,
+                                                                  "to_site_path": dst, "latency_measured_ts": ts}}
+    doc = {"flow_info": [flow(gm, a, now_ms - 10 * 60000), flow(a, gm, now_ms - 3 * 60000)]}
+    assert adapter.flow_summary(doc)[a]["measured_ms"] == now_ms - 3 * 60000
+    seconds = {"flow_info": [flow(gm, a, (now_ms - 3 * 60000) / 1000)]}  # a time in seconds is read as such
+    assert abs(adapter.flow_summary(seconds)[a]["measured_ms"] - (now_ms - 3 * 60000)) < 1
+    policy_answers(nsx, flows=True)
+    nsx.data[GM][FLOWS] = doc
+    m = run()["location"]["site-a-wld01"]["m"]
+    assert 2.9 <= m["connectivity|gm_last_seen_minutes"] <= 3.1
