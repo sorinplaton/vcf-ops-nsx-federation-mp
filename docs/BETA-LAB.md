@@ -6,8 +6,9 @@ This beta exists only on the branch `beta/1.14.0` and in the lab. Nothing is pub
 - no image on `ghcr.io` or Docker Hub: the adapter image goes to the registry of the lab only;
 - no merge to `main`.
 
-This file is kept as the record of the lab test of 1.14.0: the release 1.14.0 is this beta, with the lab
-recording in place of the temporary test data and these findings in the docs.
+This file is kept as the record of the lab test of 1.14.0: the release 1.14.0 is this beta, with the pack icon,
+licence text and minimum VCF Operations version of pull request 27 (tested on a lab build of their own), the lab
+recording in place of the temporary test data, and these findings in the docs.
 
 The pack version is `1.14.0` (`pack/manifest.txt`). `1.14.0-beta.1` is only the tag of the adapter image in the
 lab registry. The pack names its image by digest, so the tag is a label for people, not something the cloud proxy
