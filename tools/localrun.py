@@ -5,7 +5,7 @@ Run it inside the tooling image, from the repository root:
       -e NSX_USER=admin -e NSX_PASSWORD=... fedmp-tooling python tools/localrun.py
 Optional: LM_USER and LM_PASSWORD (Local Managers, if different), TRUST=enforce|report (default report),
 RULE_POLICIES, LINK=on,
-SHOW=<object kinds, comma separated>.
+SHOW=<object kinds, comma separated>, OUT=<file>: also write the whole result as JSON, for tools/compare_runs.py.
 """
 import collections, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pack', 'app'))
@@ -38,3 +38,8 @@ for o in objs:
     print(f"\n[{kind}] {o['key']['name']}\n  metrics: {m}\n  props: {p}")
     for e in o.get("events", []): print("  EVENT", e.get("criticality"), e.get("message"))
 print("\nrelationships:", len(j.get("relationships", [])))
+if os.environ.get("OUT"):
+    import json
+    with open(os.environ["OUT"], "w") as fd:
+        json.dump(j, fd, indent=1, sort_keys=True)
+    print("written:", os.environ["OUT"])
