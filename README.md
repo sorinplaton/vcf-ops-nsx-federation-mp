@@ -4,8 +4,9 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-The pack version is 1.13.0 and the latest release is 1.13.7: the release number changes with every publication,
-and the pack version changes only with the content of the pack.
+On this branch the pack version is 1.14.0, built for the lab as the adapter image `1.14.0-beta.1`, which is not
+published ([docs/BETA-LAB.md](docs/BETA-LAB.md)). The latest release is 1.13.7, pack version 1.13.0: the release
+number changes with every publication, and the pack version changes only with the content of the pack.
 
 This is a community project under the MIT licence, not a Broadcom product. The pack is not signed by Broadcom and
 only reads from NSX. See [Support](#support).
@@ -176,16 +177,17 @@ registry. Part 2 of the blog shows both steps with screenshots.
 The manual install is recommended for production: turn the setting on, upload the `.pak` under Administration,
 Integrations, Repository with "Ignore the PAK file signature checking", then turn the setting off.
 
-The scripted install needs `google-chrome`, `node` and Python `requests` on the host that runs it:
+The scripted install needs Python `requests` on the host that runs it. It uses the cluster administration API of
+VCF Operations (CaSA) with the local `admin` account, and no browser. No API sets "Allow unsigned PAK installation"
+(KB 415279), so the administrator turns it on in the admin console first, and the script refuses to start without
+`FEDMP_UNSIGNED_PAK_ENABLED=1`:
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
-install/upi.sh enableUPI
-install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # turns the switch off at the end
+# admin console: Administrator Settings > Security Settings > Enable unsigned PAK installation
+FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh pack/build/NSXFederation_<version>.pak
+# admin console: turn the setting off again
 ```
-
-The scripts use calls that are internal to the VCF Operations UI. These calls are unsupported and can change with
-any release, so a production install should follow the manual steps; the scripts are for labs and repeated tests.
 
 After an upgrade of the pack, stop and start the account. `install_unsigned.sh` also deletes the alert, symptom
 and recommendation definitions the new version no longer ships (`install/cleanup_content.py`).
