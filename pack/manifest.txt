@@ -3,7 +3,7 @@
     "name": "iSDK_NSXFederation",
     "description": "DESCRIPTION",
     "version": "1.14.0",
-    "vcops_minimum_version": "8.10.0",
+    "vcops_minimum_version": "9.1.1",
     "disk_space_required": 500,
     "run_scripts_on_all_nodes": "true",
     "eula_file": "eula.txt",
@@ -12,7 +12,7 @@
         "Linux VA"
     ],
     "vendor": "VENDOR",
-    "pak_icon": "",
+    "pak_icon": "icon.png",
     "pak_validation_script": {
         "script": ""
     },

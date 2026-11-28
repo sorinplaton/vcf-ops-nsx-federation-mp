@@ -3,7 +3,7 @@
 
 Each icon is a white pictogram on a rounded square in the colour of its family (managers and sites, connectivity,
 stretched objects). The glyphs are drawn at 512 px and scaled down, so they stay readable at the 16 px of the
-inventory tree. Writes PNG files into pack/conf/images."""
+inventory tree. Writes PNG files into pack/conf/images, and the icon of the pack into pack/icon.png."""
 import math
 import os
 
@@ -193,4 +193,6 @@ if __name__ == "__main__":
         save(kind, os.path.join(OUT, "ResourceKind", kind + ".png"))
     save("federation", os.path.join(OUT, "AdapterKind", "NSXFederation.png"))
     save("federation", os.path.join(OUT, "ResourceKind", "NSXFederation_adapter_instance.png"))
+    # the icon of the pack itself (manifest.txt, pak_icon): 256 px, in the project root where mp-build reads it
+    save("federation", os.path.join(ROOT, "pack", "icon.png"), 256)
     print("wrote", len(ICONS) + 2, "icons to", OUT)
