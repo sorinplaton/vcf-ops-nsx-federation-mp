@@ -285,7 +285,7 @@ to it.
 - Phase 1 (read-only) passed: the Policy `remote-tep-connectivity` calls answer on NSX 9.1.1 with the shape of the
   API reference and the `audit` account reads them; the Policy edge nodes map to the transport nodes (76 objects in
   1.13.7 and 1.14.0, same keys); the flow details cover both locations; `compare_runs.py` shows only the three
-  expected differences (two from commit after 1179528 on: "Seen by the Global Manager" now comes from the flow details); the fallback with the Policy calls failing gives the same data and no data gap; the
+  expected differences (two from commit 36db51d on, where "Seen by the Global Manager" comes from the flow details); the fallback with the Policy calls failing gives the same data and no data gap; the
   recording replaces the temporary test data and every test passes on it.
 - "Allow unsigned PAK installation" has an API: `GET` and `POST /casa/upgrade/cluster/pak/allow_unsigned_pak`, with
   `{"action": "ENABLE"}` or `{"action": "DISABLE"}` (CaSA API guide of the appliance). KB 415279 shows only the admin
