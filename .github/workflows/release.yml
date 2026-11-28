@@ -168,9 +168,26 @@ jobs:
             cosign verify --certificate-identity "$ID" --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
             gh attestation verify "oci://$ref" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" > /dev/null
           done
+          # `latest` on Docker Hub: moved only by a stable release (no "-" in its number) that is the highest stable
+          # tag, once both copies are signed and verified, so a later patch of an older line does not move it back.
+          # Same digest as the release tag. A refusal (immutable `latest`) is a warning, not a failed release.
+          top=$(git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY" 'v*' | sed 's|.*refs/tags/v||' \
+                | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1)
+          LATEST=no
+          if [ "$R" = "$top" ]; then
+            if skopeo copy --all --preserve-digests $SRC $DST "docker://$IMAGE@$AD" "docker://docker.io/$NS/nsxfederation:latest" \
+              && skopeo copy --all --preserve-digests $SRC $DST "docker://$PAK_IMAGE@$PK" "docker://docker.io/$NS/nsxfederation-pak:latest"; then
+              LATEST=yes
+            else
+              echo "::warning::Docker Hub refused to move latest to $R (immutable tags?); the release tags are published"
+            fi
+          else
+            echo "$R is not the highest stable release ($top): latest stays where it is"
+          fi
           docker logout docker.io
           { echo "| Adapter image, Docker Hub | \`docker.io/$NS/nsxfederation@$AD\` |"
-            echo "| Pack image, Docker Hub | \`docker.io/$NS/nsxfederation-pak:$R\` |"; } > /tmp/hub_rows.md
+            echo "| Pack image, Docker Hub | \`docker.io/$NS/nsxfederation-pak:$R\` |"
+            if [ "$LATEST" = yes ]; then echo "| Docker Hub \`latest\` | moved to $R (same digests) |"; fi; } > /tmp/hub_rows.md
 
       - name: Docker Hub description from the repository
         if: steps.hub.outcome == 'success'
