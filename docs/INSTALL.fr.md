@@ -768,32 +768,44 @@ L'option s'applique à toute l'instance VCF Operations : tant qu'elle est active
 4. Envoyer le fichier, accepter l'avertissement sur le fichier non signé et attendre la fin de l'installation.
 5. Console d'administration : désactiver « Allow unsigned PAK installation ». La console refuse le changement
    tant que l'installation est en cours ; réessayer une fois l'installation terminée.
+6. Administration, Integrations, Accounts : arrêter puis redémarrer le compte NSX Federation. VCF Operations le
+   démarre avant que le cloud proxy ait chargé le nouvel adaptateur, et le laisse en FAILED sans réessayer.
 
 ### Par script
 
 *À exécuter sur : l'hôte de construction.* Avec l'option A ou sa variante, n'importe quel hôte Linux avec un
 clone de ce dépôt et `~/fedmp.env` ([Le fichier de paramètres](#le-fichier-de-paramètres)) convient. L'hôte a
-besoin de Python 3 avec `requests` et d'un accès HTTPS à VCF Operations. Les scripts utilisent l'API
-d'administration du cluster de VCF Operations (CaSA, `/casa/upgrade/cluster/pak/...`) avec le compte local `admin`
-et son mot de passe (`OPS_PW`) ; ils vérifient le certificat de VCF Operations avec le magasin du système, ou avec
-`OPS_CA` (`OPS_INSECURE=1` désactive la vérification, en laboratoire seulement). Aucun navigateur n'intervient.
+besoin de Python 3 avec `requests` et d'un accès HTTPS à VCF Operations ; aucun navigateur n'y tourne. Les scripts
+utilisent l'API d'administration du cluster de VCF Operations (CaSA) et son API suite avec le compte local `admin`
+et son mot de passe (`OPS_PW`), et vérifient le certificat de VCF Operations avec le magasin du système, ou avec
+`OPS_CA` (`OPS_INSECURE=1` désactive la vérification, en laboratoire seulement).
 
-Aucune API n'active ni ne désactive « Allow unsigned PAK installation » (KB 415279). Un administrateur l'active
-dans la console d'administration (Administrator Settings, Security Settings, « Enable unsigned PAK installation »)
-avant l'installation, et la désactive après. `install_unsigned.sh` s'arrête, avec le code de sortie 3 et ces
-instructions, sauf si `FEDMP_UNSIGNED_PAK_ENABLED=1` indique que l'option est activée. Il envoie ensuite le pack,
-attend la fin de l'installation, et supprime les définitions d'alertes, de symptômes et de recommandations laissées
-par une version plus ancienne. Mettre dans `PAK` le fichier à installer : la ligne `PAK` ci-dessous convient à
-l'option B ; avec l'option A ou sa variante, donner le chemin complet du `.pak` téléchargé ou réécrit.
+Le téléversement lui-même reste dans l'interface. L'API de téléversement de CaSA refuse un pack sans signature
+Broadcom même quand « Allow unsigned PAK installation » est activée (testé sur VCF Operations 9.1.2 :
+`pak_manager.pakfile.no_signature`) ; seule l'interface propose « Ignore the PAK file signature checking ».
+`install_unsigned.sh` fait toutes les étapes autour :
+
+1. il vérifie les signatures (ci-dessous) ;
+2. il active « Allow unsigned PAK installation » par l'API CaSA, et relit l'état ;
+3. il affiche ce qu'il faut faire dans l'interface, et attend que VCF Operations indique la version du pack ;
+4. il désactive de nouveau l'option, quelle que soit l'issue du script, et relit l'état ;
+5. il arrête puis redémarre les comptes NSX Federation, et supprime les définitions d'alertes, de symptômes et de
+   recommandations laissées par une version plus ancienne.
+
+Mettre dans `PAK` le fichier à installer : la ligne `PAK` ci-dessous convient à l'option B ; avec l'option A ou sa
+variante, donner le chemin complet du `.pak` téléchargé ou réécrit.
 
 ```bash
 set -a; source ~/fedmp.env; set +a
 cd ~/vcf-ops-nsx-federation-mp
 PAK=pack/build/NSXFederation_$VERSION.pak     # option A : le chemin du .pak téléchargé
-# console d'administration : Administrator Settings > Security Settings > Enable unsigned PAK installation
-FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh "$PAK"
-# console d'administration : désactiver de nouveau l'option
+install/install_unsigned.sh "$PAK"
 ```
+
+Pendant qu'il attend, téléverser le fichier dans Administration, Integrations, Repository, Add, avec « Install the
+PAK file even if it is already installed » et « Ignore the PAK file signature checking », et accepter le contrat. Les
+étapes peuvent aussi être lancées une à une : `python3 install/install_pak.py unsigned status|enable|disable`,
+`wait <pak>`, `restart`.
 
 `install_unsigned.sh` vérifie d'abord les signatures avec `install/verify_pak.sh`. Un pack publié accompagné de
 son `.sigstore.json` doit être validé, sinon rien n'est installé ; pour cela, garder le bundle dans le dossier du
@@ -813,13 +825,15 @@ refusée. Les vérifications de signature ont besoin des services Sigstore (`tuf
 `rekor.sigstore.dev`) et du registre de l'image ; sur un hôte qui ne les joint pas, définir `FEDMP_VERIFY=0` et
 utiliser `FEDMP_PAK_SHA256`.
 
-Le code de sortie 0 signifie que l'installation est terminée ; le script rappelle alors de désactiver l'option, ce
-qu'il ne peut pas faire lui-même. Une ligne `WARNING: orphan definitions were not all removed` signifie que seul le
-nettoyage après l'installation a échoué, le plus souvent sur le certificat de VCF Operations (`OPS_CA` ou
-`OPS_INSECURE` dans le fichier de paramètres) ; lancer `python3 install/cleanup_content.py "$PAK" --delete` une
-fois cette variable définie. Si le guide CaSA de votre appliance (`https://<VCF Operations>/casa/api-guide.html`)
-demande plus de champs que ceux envoyés par le script, les donner en JSON dans `FEDMP_CASA_UPLOAD_FIELDS`
-(téléversement) ou `FEDMP_CASA_INSTALL_BODY` (installation).
+Le code de sortie 0 signifie que l'installation a été vue et que l'option est de nouveau désactivée. Une ligne
+`WARNING: "Allow unsigned PAK installation" may still be on` signifie que le script n'a pas pu la désactiver : le
+faire dans la console d'administration (Administrator Settings, Security Settings). Les comptes doivent être arrêtés
+puis redémarrés après chaque installation, à la main ou par le script : VCF Operations les démarre avant que le cloud
+proxy ait chargé le nouvel adaptateur, et les laisse en FAILED. Une réinstallation de la version déjà installée ne
+peut pas être vue par le script : il demande alors d'appuyer sur Entrée une fois que l'interface montre
+l'installation terminée. Une ligne `WARNING: orphan definitions were not all removed` signifie que seul le nettoyage
+après l'installation a échoué, le plus souvent sur le certificat de VCF Operations (`OPS_CA` ou `OPS_INSECURE` dans le
+fichier de paramètres) ; lancer `python3 install/cleanup_content.py "$PAK" --delete` une fois cette variable définie.
 
 Vérifier que le pack NSX Federation apparaît dans sa nouvelle version sous Administration, Integrations,
 Repository.

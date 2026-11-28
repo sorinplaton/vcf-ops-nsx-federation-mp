@@ -16,8 +16,8 @@ reads.
 | --- | --- | --- |
 | Replication of each location | `GET /api/v1/federation/replication/gm/sites/{id}/status` on the active Global Manager, which is not in the public NSX API reference | `GET /global-manager/api/v1/observability/flow-details` (flow types, flow status, latency, queues) and the connection state of `GET /api/v1/sites/status`. The old call is made only for a location the flow details do not cover |
 | Inter-site (RTEP) data | `GET /api/v1/edge-clusters/{id}/inter-site/status`, `/api/v1/transport-nodes/{id}/inter-site/bgp/summary` and `/inter-site/statistics` (Manager API) | `GET /policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/{id}/remote-tep-connectivity/status`, `.../edge-nodes/{node}/remote-tep-connectivity/bgp/summary` and `/tunnels/statistics` (Policy API), with the Manager calls as the fallback |
-| Install | Headless Chrome driving calls internal to the VCF Operations UI | CaSA API of VCF Operations (`/casa/upgrade/cluster/pak/...`), basic authentication of the local `admin` account, certificate checked |
-| Unsigned-PAK setting | Switched on and off by the scripts | Switched by the administrator in the admin console (no API, KB 415279); the script stops until `FEDMP_UNSIGNED_PAK_ENABLED=1` confirms it is on |
+| Install | Headless Chrome driving calls internal to the VCF Operations UI | The upload is done by the administrator in the UI (the CaSA upload API refuses an unsigned pack); `install_unsigned.sh` does every step around it, with no browser and the certificate checked |
+| Unsigned-PAK setting | Switched on and off by the scripts, through the UI | Switched on and off by the script through the CaSA API (`/casa/upgrade/cluster/pak/allow_unsigned_pak`), read back each time, off again however the script ends |
 
 Object keys and metric names do not change, so an upgrade keeps every object and its history. Two location
 properties are new: "Replication data source" (`replication_source`: `flow details` or `replication status`) and
@@ -47,8 +47,8 @@ the example responses of the NSX 9.1.0 API reference, with the values of the lab
 both. Step 2 below replaces this file with a recording, `tests/fixtures/policy_rtep_recorded.json`, which the tests
 read when it exists.
 
-The CaSA calls are tested against a fake: the full CaSA API guide is served only by the appliance
-(`https://<VCF Operations>/casa/api-guide.html`).
+The CaSA and suite API calls of the install scripts are tested against a fake; the calls themselves come from the
+CaSA API guide of the appliance and were run in the lab (see "Findings of the lab run").
 
 ## Step 1: what the branch already has
 
@@ -56,7 +56,7 @@ The CaSA calls are tested against a fake: the full CaSA API guide is served only
 - Tests: every test of 1.13 passes unchanged except one (`test_flow_latency_is_kept_when_the_replication_status_
   call_fails`, which expected the flows to come from the old call), and every alert scenario fires the same alerts
   on the same objects as before, on Python 3.11 and 3.13. New tests cover the Policy path, each fallback, the flow
-  details, the CaSA install and the lab tools.
+  details, the install steps around the UI upload and the lab tools.
 - `tools/compare_runs.py`: compares two `localrun.py` outputs and lists every value that differs.
 - `tools/record_fixture.py`: records the answers of the new calls from a live NSX, anonymised like
   `tests/fixtures/federation.json`.
@@ -178,23 +178,19 @@ It writes nothing while a real value is left in its output.
 A test that fails on the recording is a finding (an answer of another shape than the API reference shows): keep
 the output for the report rather than changing the test.
 
-### 2.5 Install the beta in VCF Operations (CaSA API)
+### 2.5 Install the beta in VCF Operations
 
 ```bash
-# admin console: Administrator Settings > Security Settings > Enable unsigned PAK installation
-FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh pack/build/NSXFederation_1.14.0.pak 2>&1 | tee ~/install-1.14.0.txt
-# admin console: turn the setting off again
+install/install_unsigned.sh pack/build/NSXFederation_1.14.0.pak 2>&1 | tee ~/install-1.14.0.txt
 ```
 
-- [ ] Expected: `pack signature: ...` / `NOTICE` (a build of your own has no signature), the `upload:`, `pak_id:`,
-      `install:` and `status:` lines, then `completed` and exit code 0.
-- [ ] Without `FEDMP_UNSIGNED_PAK_ENABLED=1`, the script stops with exit code 3 before any call to VCF Operations.
-- [ ] If VCF Operations refuses a call, open `https://<VCF Operations>/casa/api-guide.html` and compare the upload,
-      install and status calls with what the script sends: a missing field goes into `FEDMP_CASA_UPLOAD_FIELDS` or
-      `FEDMP_CASA_INSTALL_BODY` (JSON). Report the field names, and the `status:` lines (the names of the install
-      states).
-- [ ] Administration, Integrations, Repository shows the NSX Federation pack in version 1.14.0. Stop and start the
-      account; it reaches "Collecting".
+While the script waits, upload the pack in Administration, Integrations, Repository, Add, with "Install the PAK file
+even if it is already installed" and "Ignore the PAK file signature checking", and accept the agreement.
+
+- [ ] Expected: `pack signature: ...` / `NOTICE` (a build of your own has no signature), `allow unsigned PAK
+      installation: on`, the instructions, `installed: 1.14.0`, `allow unsigned PAK installation: off`,
+      `restarted: <account>`, then exit code 0.
+- [ ] The account reaches "Collecting" within two cycles of the restart.
 
 ### 2.6 In VCF Operations, after three cycles
 
@@ -244,7 +240,7 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 | `compare_runs.py` 1.13.7 against 1.14.0 (2.3) | `CHECK` holds only the three expected lines of 2.3 |
 | Fallback run (2.3) | `rtep_api` names the Manager API and the reason; no data gap |
 | `record_fixture.py` (2.4) | the recording is written, without a real value; tests pass on it |
-| CaSA install (2.5) | `completed`, exit code 0; exit code 3 without the confirmation |
+| Install (2.5) | `installed: 1.14.0`, the setting off again, the account restarted and collecting; exit code 0 |
 | VCF Operations (2.6) | same objects, no duplicate, new properties filled, no new alert |
 | Alerts (2.7) | each fault opens its alert on its object, and the alert cancels |
 | Signature check (2.8) | `adapter image signature: verified` |
@@ -258,8 +254,8 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
   changes.
 - That the flow details cover every location, with a status per flow, so that the replication status call is not
   needed any more.
-- The exact CaSA request fields, the names of the install states, and whether the upload of an unsigned pack works
-  through CaSA once the setting is on.
+- (answered, see "Findings of the lab run") Whether the upload of an unsigned pack works through CaSA once the
+  setting is on: it does not.
 - That the alerts fire in VCF Operations itself: the tests only evaluate the alert definitions offline.
 - The signature check of the image (2.8), which the environment of the review could not reach.
 
@@ -270,23 +266,38 @@ properties stop being updated and keep their last value.
 
 1. Get the pack of the release to go back to (`NSXFederation_1.13.0.pak` of `v1.13.7`, from the GitHub release or the
    registry of the lab), with its `.sigstore.json` for the signature check.
-2. Turn "Allow unsigned PAK installation" on in the admin console.
-3. Install it over 1.14.0. Its pack version (1.13.0) is lower than the installed one, so tick "Install the PAK file
-   even if it is already installed" (by hand: Administration, Integrations, Repository, Add). The scripts of
-   v1.13.7 also work (the clone `~/fedmp-1.13.7` of 2.0: `install/upi.sh enableUPI` then
-   `install/install_unsigned.sh`; they need Google Chrome and Node.js 22, as INSTALL.md of that tag says), and they
-   upload with that option. The CaSA script of 1.14.0 sends `pak_handling_advice=CLOBBER`; whether CaSA then
-   accepts a lower version is to be confirmed in the lab before relying on it.
-4. `install/cleanup_content.py NSXFederation_1.13.0.pak` (without `--delete` first): the content of `pack/content` of
+2. `install/install_unsigned.sh NSXFederation_1.13.0.pak` from the beta clone, and upload that file in the UI while it
+   waits, ticking "Install the PAK file even if it is already installed" (its pack version, 1.13.0, is lower than the
+   installed one) and "Ignore the PAK file signature checking". The script switches the setting on and off, sees
+   1.13.0 installed, and stops and starts the account.
+3. `install/cleanup_content.py NSXFederation_1.13.0.pak` (without `--delete` first): the content of `pack/content` of
    1.14.0 is the one of v1.13.7, byte for byte, so nothing should be listed for deletion.
-5. Stop and start the account; check that it reaches "Collecting" and that the object count is the one of 2.0.
-6. Turn "Allow unsigned PAK installation" off.
+4. Check that the account reaches "Collecting" and that the objects are the ones of 2.0.
 
-If the rollback fails, revert VCF Operations to the snapshot of 2.0. A rollback to a lower pack version has not been
-tested yet (INSTALL-ENTERPRISE.md tested a rollback between two releases of the same pack version).
+If the rollback fails, revert VCF Operations to the snapshot of 2.0, if one was taken. The move to a lower pack
+version was done once in the lab run, from a 1.14.0 build to 1.13.7, and kept every object.
 
 The image `localhost:5000/nsxfederation:1.14.0-beta.1` can stay in the lab registry; nothing outside the lab refers
 to it.
+
+## Findings of the lab run (2026-11-28, NSX 9.1.1, VCF Operations 9.1.2)
+
+- Phase 1 (read-only) passed: the Policy `remote-tep-connectivity` calls answer on NSX 9.1.1 with the shape of the
+  API reference and the `audit` account reads them; the Policy edge nodes map to the transport nodes (76 objects in
+  1.13.7 and 1.14.0, same keys); the flow details cover both locations; `compare_runs.py` shows only the three
+  expected differences; the fallback with the Policy calls failing gives the same data and no data gap; the
+  recording replaces the temporary test data and every test passes on it.
+- "Allow unsigned PAK installation" has an API: `GET` and `POST /casa/upgrade/cluster/pak/allow_unsigned_pak`, with
+  `{"action": "ENABLE"}` or `{"action": "DISABLE"}` (CaSA API guide of the appliance). KB 415279 shows only the admin
+  console.
+- The CaSA upload (`POST /casa/upgrade/cluster/pak/reserved/operation/upload`) refuses a pack without a Broadcom
+  signature even with that setting on: HTTP 500, `pak_manager.pakfile.no_signature`, "missing required signature
+  files signature.mf and signature.cert". The upload is therefore done in the UI.
+- After a pack install, VCF Operations starts the account before the cloud proxy has loaded the new adapter
+  (`Unknown adapter type is specified in collector configuration. (Type = NSXFederation)`), leaves it FAILED and does
+  not retry. A stop and start of the account fixes it at once: it is required after every install.
+- The lab was on a 1.14.0 development build, not on 1.13.7. Installing the v1.13.7 release over it by hand (a lower
+  pack version) kept every object: 98 in total, 77 live and 21 stale from before 1.9.0, no duplicate.
 
 ## What to send back
 
