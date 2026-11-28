@@ -124,8 +124,9 @@ For planned work, use a VCF Operations maintenance schedule on the group "NSX Fe
   from `GET /global-manager/api/v1/observability/flow-details` on the active Global Manager. This is the call
   behind the "Latest Latency" column of the Location Manager page. The metric "Round-trip time to the Global
   Manager" is the higher value of the two flows of the location. "% of the maximum RTT setting" compares it with
-  the maximum RTT set for the location in NSX. An NSX without that call answers 404, and the adapter then uses
-  the round-trip time of the replication status, which NSX 9.1 leaves empty. NSX measures no latency between
+  the maximum RTT set for the location in NSX. From 1.14.0 the same call also gives the replication state of each
+  location (below). An NSX without that call answers 404, and the adapter then uses the round-trip time of the
+  replication status, which NSX 9.1 leaves empty. NSX measures no latency between
   the two Global Managers. The alert fires above 150 ms, the limit Broadcom documents for locations that share
   stretched networks (500 ms otherwise), or above 80% of the setting (warning), and above 100% (immediate).
   With the default setting of 250 ms, 80% is 200 ms, so the 150 ms condition fires first. The same alert also
@@ -144,8 +145,10 @@ For planned work, use a VCF Operations maintenance schedule on the group "NSX Fe
 - Blocked packets: NSX counts them separately from drops. More than 10 per minute in one direction for two
   cycles raises an alert, since a firewall on the inter-site path is the usual cause.
 - BGP flaps: the connection drop counter of each Tier-0 BGP neighbor, and of the inter-site session of each RTEP
-  tunnel, gets a rate. The inter-site counter comes from `GET /api/v1/transport-nodes/<id>/inter-site/bgp/summary`
-  on the Local Manager, one call per edge node. A drop since the previous cycle, with the session established in
+  tunnel, gets a rate. The inter-site counter comes from the Policy API of the Local Manager, `GET
+  /policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/<id>/edge-nodes/<id>/remote-tep-connectivity/bgp/summary`,
+  one call per edge node (`GET /api/v1/transport-nodes/<id>/inter-site/bgp/summary` before 1.14.0, and as the
+  fallback; see [NSX calls and their fallbacks](#nsx-calls-and-their-fallbacks)). A drop since the previous cycle, with the session established in
   the current cycle, raises a warning that stays for two cycles. A session that is down in the current cycle
   raises no flap alert; the "not established" alert follows if it stays down. A restart of the edge resets the
   counter, which gives a rate of 0 for that cycle, so a restart is not reported as a flap.
@@ -360,14 +363,34 @@ A call that fails in every cycle, for example one endpoint that a custom NSX rol
 longer exist"). Grant the account read access to that call (the property "NSX API calls without an answer" names
 it), or accept the open alert and delete stale objects by hand.
 
-## NSX calls outside the public API reference
+## NSX calls and their fallbacks
 
-One call of the adapter is not in the public NSX API reference: `GET
-/api/v1/federation/replication/gm/sites/<site id>/status` on the active Global Manager. It answered in the lab
-(NSX 9.1.1) and gives what the Location Manager page of NSX shows for each location: the state of each replication
-flow, the last time the location was seen and the round-trip time. An NSX upgrade can change or remove it. If it
-fails, its data reads as unknown, the "data gaps" alert names it, and the rest of the collection goes on; the
-alert "Replication between the location and the Global Manager is in error" then has no data.
+From 1.14.0 the adapter reads the replication and the inter-site (RTEP) data from calls of the public NSX API
+reference, and keeps the calls of 1.13 as fallbacks. Two location properties say which one gave the data of the
+last cycle.
+
+- Replication of each location ("Replication data source"): the flow details of the active Global Manager
+  (`GET /global-manager/api/v1/observability/flow-details`: the type, status and latency of each flow between the
+  Global Manager and the location, and its sync queues) and the connection state of `GET /api/v1/sites/status`.
+  "Replication flows in error" counts the flows with status `ERROR` or `DISCONNECTED`, and every flow of a location
+  that `/api/v1/sites/status` shows disconnected. "Seen by the Global Manager (min ago)" is the time since the
+  Global Manager last measured the location (the newest `latency_measured_ts` of its flows).
+- Fallback: for a location the flow details do not cover, the adapter calls `GET
+  /api/v1/federation/replication/gm/sites/<site id>/status` on the active Global Manager. That call is not in the
+  public NSX API reference; it answered in the lab (NSX 9.1.1), and an NSX upgrade can change or remove it. Its
+  "Seen by the Global Manager" is the `last_seen_online` of the replication status.
+- Inter-site data of each edge cluster and edge node ("API of the inter-site (RTEP) data"): the Policy API of the
+  Local Manager, `.../edge-clusters/<id>/remote-tep-connectivity/status`,
+  `.../edge-nodes/<id>/remote-tep-connectivity/bgp/summary` and `.../tunnels/statistics`, under
+  `/policy/api/v1/infra/sites/default/enforcement-points/default`. The `audit` account reads them (tested on NSX
+  9.1.1).
+- Fallback: the Manager calls of 1.13 (`/api/v1/edge-clusters/<id>/inter-site/status`,
+  `/api/v1/transport-nodes/<id>/inter-site/bgp/summary` and `.../inter-site/statistics`). A 404 from the Policy API
+  sends that Local Manager to the Manager API for 30 minutes; any other failure falls back in the same cycle. When
+  the fallback answers, the failed Policy call is not counted in "NSX API calls without an answer".
+
+If a call and its fallback both fail, the data behind them reads as unknown, the "data gaps" alert names the call,
+and the rest of the collection goes on.
 
 One account stays with one federation. If the federation is rebuilt with a new ID, create a new account: when
 every listed Global Manager answers for the new federation, the new account follows it. Remove the old account,
