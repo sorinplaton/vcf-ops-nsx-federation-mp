@@ -296,6 +296,10 @@ to it.
 - After a pack install, VCF Operations starts the account before the cloud proxy has loaded the new adapter
   (`Unknown adapter type is specified in collector configuration. (Type = NSXFederation)`), leaves it FAILED and does
   not retry. A stop and start of the account fixes it at once: it is required after every install.
+- VCF Operations reports the new version of a pack a few minutes before its install has fully finished, and refuses
+  to switch "Allow unsigned PAK installation" until then (HTTP 412, "Cluster is in PAK installing state"). The first
+  live run of `install_unsigned.sh` stopped there, before the account restart; the switch-off now retries on 412, and
+  the restart and the clean-up run once the install is seen.
 - The lab was on a 1.14.0 development build, not on 1.13.7. Installing the v1.13.7 release over it by hand (a lower
   pack version) kept every object: 98 in total, 77 live and 21 stale from before 1.9.0, no duplicate.
 

@@ -11,13 +11,15 @@ usage:
 
 Environment: OPS_HOST (VCF Operations), OPS_PW (password of OPS_USER, default "admin", the local admin account), OPS_CA
 (a PEM file to check the certificate with) or OPS_INSECURE=1 (no check, lab only), OPS_AUTH_SOURCE (default "local",
-for the suite API), FEDMP_INSTALL_TIMEOUT_S (default 2400, for "wait").
+for the suite API), FEDMP_INSTALL_TIMEOUT_S (default 2400, for "wait"), FEDMP_SWITCH_TIMEOUT_S (default 900: how long "unsigned disable" retries while an install still runs).
 
 Calls:
   GET/POST /casa/upgrade/cluster/pak/allow_unsigned_pak, body {"action": "ENABLE" | "DISABLE"}, basic authentication
            (from the CaSA API guide of the appliance, https://<VCF Operations>/casa/api-guide.html);
   GET /suite-api/api/solutions, the installed version of the pack;
   GET /suite-api/api/adapters?adapterKindKey=NSXFederation and PUT .../{id}/monitoringstate/stop and /start.
+VCF Operations reports the new version of a pack before its install has fully finished, and refuses to change the
+setting until then (HTTP 412, "Cluster is in PAK installing state"): "unsigned enable|disable" retries on 412.
 An account must be stopped and started after every install of the pack: VCF Operations starts it before the cloud
 proxy has loaded the new adapter ("Unknown adapter type ... NSXFederation"), leaves it FAILED, and does not retry.
 Exit code 0 when the step succeeded."""
@@ -73,11 +75,18 @@ def unsigned(action):
     host, user, password, verify = settings()
     s, url = casa(host, user, password, verify)
     if action != "status":
-        r = s.post(url, data=json.dumps({"action": action.upper()}), timeout=120)
-        if r.status_code in (401, 403):
-            fail("VCF Operations refused the login: check OPS_USER and OPS_PW (the local admin account)")
-        if r.status_code >= 300:
-            fail(f"VCF Operations refused to {action} the setting: HTTP {r.status_code} {r.text[:200]}")
+        deadline = time.time() + float(os.environ.get("FEDMP_SWITCH_TIMEOUT_S", "900"))
+        while True:
+            r = s.post(url, data=json.dumps({"action": action.upper()}), timeout=120)
+            if r.status_code in (401, 403):
+                fail("VCF Operations refused the login: check OPS_USER and OPS_PW (the local admin account)")
+            if r.status_code == 412 and time.time() < deadline:  # an install is still running: try again
+                print(f"an install is still running (HTTP 412), trying to {action} again in 30 s")
+                time.sleep(30)
+                continue
+            if r.status_code >= 300:
+                fail(f"VCF Operations refused to {action} the setting: HTTP {r.status_code} {r.text[:200]}")
+            break
     want = {"status": None, "enable": True, "disable": False}[action]
     for _ in range(10):  # read it back: the change reaches every node within seconds
         state, doc = unsigned_state(s, url)
