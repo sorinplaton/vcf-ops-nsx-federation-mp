@@ -25,7 +25,8 @@ Run = Dict[Tuple[str, str], Dict[str, Dict[str, Any]]]
 MOVES = re.compile(r"(^collection\||_age_hours$|_minutes$|minutes_since|seconds_established|^totals\||^rates\||"
                    r"_per_(s|min|hour)$|_drop_pct$|messages_(in|out)$|clock_|_skew_|gm_rtt|sync_queue_used_pct|"
                    r"full_sync_duration_s|password_days_left|cert_min_days|days_to_expiry|hit_count|uptime|"
-                   r"availability_pct|changes_detected|recent_changes|last_change)")
+                   r"availability_pct|changes_detected|recent_changes|last_change|^capacity\||_cpu_pct$|_memory_pct$|"
+                   r"memory_used_pct|_pool_peak_pct|disk_fullest_pct|^alarms\||^failed_calls$)")
 ADDED = {"replication_source", "rtep_api"}  # new in 1.14.0
 SINGULAR = {"metrics": "metric", "properties": "property", "events": "event"}
 
@@ -96,7 +97,15 @@ def compare(before: Run, after: Run):
 
 
 def main(argv):
-    args = [a for a in argv[1:] if not a.startswith("--")]
+    args = list(argv[1:])
+    report = None
+    if "--json" in args:
+        i = args.index("--json")
+        if i + 1 >= len(args):
+            print("--json needs a file name", file=sys.stderr)
+            return 2
+        report = args[i + 1]
+        del args[i:i + 2]
     if len(args) != 2:
         print(__doc__, file=sys.stderr)
         return 2
@@ -111,9 +120,8 @@ def main(argv):
         print(f"\n== {g}: {len(groups[g])}")
         for line in groups[g]:
             print("  " + line)
-    if "--json" in argv:
-        out = argv[argv.index("--json") + 1]
-        with open(out, "w") as fd:
+    if report:
+        with open(report, "w") as fd:
             json.dump(groups, fd, indent=1)
     return 1 if groups["CHECK"] else 0
 

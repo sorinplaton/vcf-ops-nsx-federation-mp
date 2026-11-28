@@ -138,6 +138,39 @@ def client(host: str, user: str, password: str) -> NsxClient:
     return c
 
 
+def record_location(lmc: NsxClient, lm_addr: str, fx_lm: Any, fixture: Dict[str, Any], pairs: Dict[str, str],
+                    rec: Dict[str, Any]) -> None:
+    """Record the new calls of one Local Manager into `rec`, and learn pairs from the calls the fixture holds."""
+    ecs = lmc.try_list(f"{LEP}/edge-clusters")
+    tns = lmc.try_list("/api/v1/transport-nodes", {"node_types": "EdgeNode"})
+    if fx_lm:
+        for path, live in ((f"{LEP}/edge-clusters?page_size=500", {"results": ecs}),
+                           ("/api/v1/transport-nodes?node_types=EdgeNode&page_size=500", {"results": tns})):
+            if path in fixture[fx_lm]:
+                learn(live, fixture[fx_lm][path], pairs)
+    for ec in ecs:
+        if not ec.get("rtep_ips"):
+            continue
+        base = f"{LEP}/edge-clusters/{ec['id']}"
+        for path in (f"{base}/remote-tep-connectivity/status", f"/api/v1/edge-clusters/{ec.get('nsx_id') or ec['id']}/inter-site/status"):
+            doc = lmc.try_get(path)
+            if doc is not None:
+                rec[path] = doc
+        listing = lmc.try_get(f"{base}/edge-nodes", {"page_size": 500})  # an edge cluster has 10 nodes at most
+        if listing is None:
+            continue
+        rec[f"{base}/edge-nodes?page_size=500"] = listing
+        nodes = listing.get("results") or []
+        for n in nodes:
+            for path in (f"{base}/edge-nodes/{n['id']}/remote-tep-connectivity/bgp/summary",
+                         f"{base}/edge-nodes/{n['id']}/remote-tep-connectivity/tunnels/statistics",
+                         f"/api/v1/transport-nodes/{n.get('edge_transport_node_uuid')}/inter-site/bgp/summary",
+                         f"/api/v1/transport-nodes/{n.get('edge_transport_node_uuid')}/inter-site/statistics"):
+                doc = lmc.try_get(path)
+                if doc is not None:
+                    rec[path] = doc
+
+
 def main() -> int:
     gm_hosts = [h.strip() for h in os.environ["GM_HOSTS"].split(",") if h.strip()]
     user, password = os.environ.get("NSX_USER", "audit"), os.environ["NSX_PASSWORD"]
@@ -151,7 +184,11 @@ def main() -> int:
     gm = None
     for h in gm_hosts:
         c = client(h, user, password)
-        site = (c.try_get("/api/v1/sites/self", default={}) or {}).get("site") or {}
+        try:
+            site = (c.try_get("/api/v1/sites/self", default={}) or {}).get("site") or {}
+        except OSError as e:  # no answer at all (refused, no route, TLS): report it and try the next address
+            print(f"{h}: not reachable: {e}", file=sys.stderr)
+            continue
         if str(site.get("active_gm", "")).upper() == "ACTIVE":
             gm = (h, c, site)
             break
@@ -188,39 +225,15 @@ def main() -> int:
         fx_lm = fx_lm if fx_lm in fixture else None
         if fx_lm:
             pairs.setdefault(lm_addr, fx_lm)
-        lmc = client(lm_addr, lm_user, lm_password)
-        rec = recorded.setdefault(lm_addr, {})
-        ecs = lmc.try_list(f"{LEP}/edge-clusters")
-        tns = lmc.try_list("/api/v1/transport-nodes", {"node_types": "EdgeNode"})
-        if fx_lm:
-            for path, live in ((f"{LEP}/edge-clusters?page_size=500", {"results": ecs}),
-                               ("/api/v1/transport-nodes?node_types=EdgeNode&page_size=500", {"results": tns})):
-                if path in fixture[fx_lm]:
-                    learn(live, fixture[fx_lm][path], pairs)
-        for ec in ecs:
-            if not ec.get("rtep_ips"):
-                continue
-            base = f"{LEP}/edge-clusters/{ec['id']}"
-            for path in (f"{base}/remote-tep-connectivity/status", f"/api/v1/edge-clusters/{ec.get('nsx_id') or ec['id']}/inter-site/status"):
-                doc = lmc.try_get(path)
-                if doc is not None:
-                    rec[path] = doc
-            listing = lmc.try_get(f"{base}/edge-nodes", {"page_size": 500})  # an edge cluster has 10 nodes at most
-            if listing is None:
-                continue
-            rec[f"{base}/edge-nodes?page_size=500"] = listing
-            nodes = listing.get("results") or []
-            for n in nodes:
-                for path in (f"{base}/edge-nodes/{n['id']}/remote-tep-connectivity/bgp/summary",
-                             f"{base}/edge-nodes/{n['id']}/remote-tep-connectivity/tunnels/statistics",
-                             f"/api/v1/transport-nodes/{n.get('edge_transport_node_uuid')}/inter-site/bgp/summary",
-                             f"/api/v1/transport-nodes/{n.get('edge_transport_node_uuid')}/inter-site/statistics"):
-                    doc = lmc.try_get(path)
-                    if doc is not None:
-                        rec[path] = doc
-        for c in (lmc,):
-            if c.failed:
-                print(f"{lm_addr}: no answer from {len(c.failed)} call(s): {sorted(c.failed.items())[:6]}", file=sys.stderr)
+        try:
+            record_location(lmc := client(lm_addr, lm_user, lm_password), lm_addr, fx_lm, fixture, pairs,
+                            recorded.setdefault(lm_addr, {}))
+        except OSError as e:  # a location that does not answer at all: record the others, and say so
+            recorded.pop(lm_addr, None)
+            print(f"{lm_addr} ({st.get('display_name')}): not reachable, not recorded: {e}", file=sys.stderr)
+            continue
+        if lmc.failed:
+            print(f"{lm_addr}: no answer from {len(lmc.failed)} call(s): {sorted(lmc.failed.items())[:6]}", file=sys.stderr)
     an = Anonymiser(pairs, domains_of(names))
     out: Dict[str, Any] = {"_about": (
         "Recorded from the lab with tools/record_fixture.py and anonymised like tests/fixtures/federation.json: "

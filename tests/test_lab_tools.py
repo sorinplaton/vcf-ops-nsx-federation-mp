@@ -104,6 +104,13 @@ def test_record_fixture_reproduces_the_anonymised_answers_and_leaks_nothing(nsx,
             world.setdefault(host, {}).update(copy.deepcopy(calls))
     nsx.data = walk(world)
     out_dir = tmp_path_factory.mktemp("recording")
+    # A recording from the lab can hold values that federation.json never had (a new neighbor address, a new ID):
+    # the recorder cannot learn those from the fixture, it takes them from the map that the first recording wrote.
+    # Give it that map, as the lab has it.
+    fixture_text = json.dumps(FIXTURE)
+    tokens = set(re.findall(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b192\.0\.2\.\d+\b",
+                            json.dumps({h: c for h, c in TEMPORARY.items() if not h.startswith("_")})))
+    (out_dir / "map.json").write_text(json.dumps({real(t): t for t in tokens if t not in fixture_text}))
     monkeypatch.setenv("GM_HOSTS", ",".join(real(h) for h in GM_HOSTS))
     monkeypatch.setenv("NSX_PASSWORD", "x")
     monkeypatch.setenv("OUT", str(out_dir / "recorded.json"))
@@ -123,3 +130,31 @@ def test_record_fixture_reproduces_the_anonymised_answers_and_leaks_nothing(nsx,
             answers += 1
     assert answers == 2 + 2 * (1 + 1 + 1 + 2 * 4)  # GM: flows, sites/status; per LM: Policy and Manager calls
     assert oct(os.stat(out_dir / "map.json").st_mode)[-3:] == "600"
+
+
+def test_record_fixture_skips_a_manager_that_does_not_answer(nsx, tmp_path_factory, monkeypatch, capsys):
+    import nsxclient
+    from conftest import GM_HOSTS
+
+    def cert(host, port=443, timeout=10.0):
+        if host == "192.0.2.6":
+            raise ConnectionRefusedError(111, "Connection refused")
+        return "f" * 64
+    monkeypatch.setattr(nsxclient, "server_cert_sha256", cert)
+    out_dir = tmp_path_factory.mktemp("recording")
+    monkeypatch.setenv("GM_HOSTS", ",".join(GM_HOSTS))
+    monkeypatch.setenv("NSX_PASSWORD", "x")
+    monkeypatch.setenv("OUT", str(out_dir / "recorded.json"))
+    monkeypatch.setenv("MAP", str(out_dir / "map.json"))
+    assert tool("record_fixture").main() == 0
+    recorded = json.loads((out_dir / "recorded.json").read_text())
+    assert "192.0.2.2" in recorded and "192.0.2.6" not in recorded
+    assert "192.0.2.6 (site-a-wld03): not reachable, not recorded" in capsys.readouterr().err
+
+
+def test_compare_runs_writes_its_report_with_json(nsx, tmp_path):
+    cr = tool("compare_runs")
+    (tmp_path / "a.json").write_text(json.dumps(collect_json()))
+    assert cr.main(["compare_runs.py", str(tmp_path / "a.json"), str(tmp_path / "a.json"), "--json", str(tmp_path / "r.json")]) == 0
+    assert json.loads((tmp_path / "r.json").read_text()) == {"moves": [], "added": [], "CHECK": []}
+    assert cr.main(["compare_runs.py", str(tmp_path / "a.json"), str(tmp_path / "a.json"), "--json"]) == 2
