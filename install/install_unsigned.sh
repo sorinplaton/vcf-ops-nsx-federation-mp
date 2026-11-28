@@ -1,41 +1,57 @@
 #!/bin/bash
-# Install the pack, which is not signed by Broadcom, with the cluster administration API of VCF Operations (CaSA,
-# basic authentication of the local admin account). No browser, no call internal to the UI.
+# Install the pack, which is not signed by Broadcom, with an administrator doing the one step VCF Operations keeps for
+# its UI. The CaSA upload API refuses a pack without a Broadcom signature even while "Allow unsigned PAK installation"
+# is on (VCF Operations 9.1.2), so the upload is done in the UI; this script does everything around it:
 #
-# 1. Checks the signatures with verify_pak.sh: a released pack (its .sigstore.json next to it, or a pack that names the
-#    release image) must verify, or nothing is installed. FEDMP_VERIFY=0 skips the check, FEDMP_VERIFY=1 requires it.
-# 2. Stops unless the admin confirms that "Allow unsigned PAK installation" is on (FEDMP_UNSIGNED_PAK_ENABLED=1): no API
-#    sets or reads that setting (KB 415279), so the admin turns it on in the admin console before, and off after.
-# 3. Uploads and installs the pack (install_pak.py), then deletes the alert and symptom definitions an older version
-#    left behind (cleanup_content.py).
+# 1. checks the signatures with verify_pak.sh (a released pack, its .sigstore.json next to it or naming the release
+#    image, must verify, or nothing is done; FEDMP_VERIFY=0 skips the check, FEDMP_VERIFY=1 requires it);
+# 2. turns "Allow unsigned PAK installation" on with the CaSA API, and reads it back;
+# 3. tells the administrator what to do in the UI, and waits until VCF Operations reports the version of the pack;
+# 4. turns the setting off again, however the script ends (success, failure, Ctrl-C), and reads it back;
+# 5. stops and starts the NSX Federation accounts (VCF Operations leaves them FAILED after an install), and deletes
+#    the alert and symptom definitions an older version left behind (cleanup_content.py).
 #
-# Needs OPS_HOST and OPS_PW (password of the local admin account; OPS_USER to use another one) in the environment, and
-# python3 with "requests". OPS_CA names a PEM file to check the certificate of VCF Operations; OPS_INSECURE=1 skips the
-# check (lab only). Exit code: 0 when the install completed, 3 when the unsigned-PAK setting must be turned on first.
+# Needs OPS_HOST and OPS_PW (the local admin account; OPS_USER for another one) and python3 with "requests". OPS_CA
+# names a PEM file to check the certificate of VCF Operations; OPS_INSECURE=1 skips the check (lab only).
+# Exit code 0 only when the install was seen AND the setting is off again.
 # usage: install_unsigned.sh <pak>
 D="$(cd "$(dirname "$0")" && pwd)"
 : "${OPS_HOST:?set OPS_HOST}" "${OPS_PW:?set OPS_PW}" "${1:?usage: install_unsigned.sh <pak>}"
+PAK="$1"
 
-"$D/verify_pak.sh" "$1" || exit 1
+"$D/verify_pak.sh" "$PAK" || exit 1
 
-if [ "${FEDMP_UNSIGNED_PAK_ENABLED:-0}" != 1 ]; then
-  cat >&2 <<'MSG'
-STOP: this pack is not signed by Broadcom. VCF Operations installs it only while "Allow unsigned PAK installation"
-is on, and no API can turn that setting on or off (Broadcom KB 415279). An administrator turns it on:
+rc=1; switched=0; done=0
+finish() {
+  [ $done = 1 ] && return; done=1
+  trap '' INT TERM HUP
+  if [ $switched = 1 ]; then
+    if ! python3 "$D/install_pak.py" unsigned disable; then
+      echo "WARNING: \"Allow unsigned PAK installation\" may still be on: check https://$OPS_HOST/admin > Administrator Settings > Security Settings" >&2
+      rc=1
+    fi
+  fi
+  exit $rc
+}
+trap finish EXIT
+trap 'rc=130; exit 130' INT TERM HUP
 
-  https://<VCF Operations>/admin > Administrator Settings > Security Settings > ENABLE UNSIGNED PAK INSTALLATION
+python3 "$D/install_pak.py" unsigned enable || exit 1
+switched=1
 
-then runs this script again with FEDMP_UNSIGNED_PAK_ENABLED=1, and turns the setting off again after the install.
+cat <<MSG
+
+Now, in VCF Operations (https://$OPS_HOST/ui), Administration > Integrations > Repository > Add:
+  - file: $(cd "$(dirname "$PAK")" && pwd)/$(basename "$PAK")
+  - tick "Install the PAK file even if it is already installed" and "Ignore the PAK file signature checking";
+  - Upload, accept the agreement, Install.
+This script waits for VCF Operations to report the new version, then switches the setting off.
+
 MSG
-  exit 3
-fi
-
-FEDMP_UNSIGNED_PAK_ENABLED=1 timeout 2400 python3 "$D/install_pak.py" "$1"; rc=$?
-if [ $rc = 0 ]; then
-  # an upgrade keeps the definitions the new version no longer ships: delete those orphans (pack IDs only)
-  python3 "$D/cleanup_content.py" "$1" --delete $([ "${OPS_INSECURE:-0}" = 1 ] && echo --insecure) \
-    || echo "WARNING: orphan definitions were not all removed; run cleanup_content.py again" >&2
-fi
-echo >&2
-echo "REMINDER: turn \"Allow unsigned PAK installation\" off again: https://$OPS_HOST/admin > Administrator Settings > Security Settings" >&2
-exit $rc
+python3 "$D/install_pak.py" wait "$PAK" || exit 1
+python3 "$D/install_pak.py" unsigned disable && switched=0 || exit 1
+python3 "$D/install_pak.py" restart || echo "WARNING: stop and start the NSX Federation accounts by hand" >&2
+# an upgrade keeps the definitions the new version no longer ships: delete those orphans (pack IDs only)
+python3 "$D/cleanup_content.py" "$PAK" --delete $([ "${OPS_INSECURE:-0}" = 1 ] && echo --insecure) \
+  || echo "WARNING: orphan definitions were not all removed; run cleanup_content.py again" >&2
+rc=0

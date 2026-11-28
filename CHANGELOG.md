@@ -24,14 +24,17 @@ lab checklist and the rollback to 1.13.x. Object keys and metric names are uncha
     data" on the location.
   - The flow details are read in both spellings of their lists (`flow_info`/`queue_infos` of the schema and
     `monitoring_info`/`queue_info` of the example of the NSX 9.1 API reference).
-- Install: `install_pak.py` and `install_unsigned.sh` use the CaSA API of VCF Operations (upload, install, status,
-  basic authentication of the local admin account) and check its certificate. The headless Chrome and the calls
-  internal to the UI are gone (`chrome.sh`, `upi.sh`, `uitoken.mjs`, `uisess.mjs`, `adminupi.mjs`, `opsui.py`). No
-  API sets "Allow unsigned PAK installation" (KB 415279): the script stops (exit code 3) until the administrator
-  turns it on and confirms with `FEDMP_UNSIGNED_PAK_ENABLED=1`, and reminds them to turn it off.
+- Install: the headless Chrome and the calls internal to the UI are gone (`chrome.sh`, `upi.sh`, `uitoken.mjs`,
+  `uisess.mjs`, `adminupi.mjs`, `opsui.py`). The administrator uploads the pack in the UI: the CaSA upload API
+  refuses a pack without a Broadcom signature even with "Allow unsigned PAK installation" on (lab, VCF Operations
+  9.1.2). `install_unsigned.sh` and `install_pak.py` do every step around the upload, with the local admin account,
+  the certificate checked and no browser: they switch the setting on through the CaSA API
+  (`/casa/upgrade/cluster/pak/allow_unsigned_pak`) and read it back, wait until VCF Operations reports the version of
+  the pack, switch the setting off again however the script ends, and stop and start the NSX Federation accounts,
+  which VCF Operations leaves FAILED after an install.
 - Tests: the Policy RTEP path, its fallback and the flow-details path, on temporary test data built from the
   examples of the NSX 9.1.0 API reference (`tests/fixtures/policy_rtep_temporary.json`, replaced by lab recordings
-  in step 2 of docs/BETA-LAB.md); the CaSA install. One test changed: `test_flow_latency_is_kept_when_the_
+  in step 2 of docs/BETA-LAB.md); the install steps around the UI upload. One test changed: `test_flow_latency_is_kept_when_the_
   replication_status_call_fails` now expects the flows of a location covered by the flow details to come from them.
 - Lab tools: `tools/compare_runs.py` (two `localrun.py` outputs, every value that differs) and
   `tools/record_fixture.py` (records the new calls from a live NSX, anonymised like `tests/fixtures/federation.json`).

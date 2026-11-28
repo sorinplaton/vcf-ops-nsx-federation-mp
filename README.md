@@ -174,26 +174,26 @@ the adapter image. [SECURITY.md](SECURITY.md#supply-chain) describes the checks;
 up to 1.14.0, during the move to keyless signatures.
 
 The pack is not signed by Broadcom, so VCF Operations 9 refuses it until "Allow unsigned PAK installation" is
-turned on in the admin console (Broadcom KB 415279). The cloud proxy must also trust the certificate of the
+turned on (Broadcom KB 415279: in the admin console; also through the CaSA API of the appliance). The cloud proxy must also trust the certificate of the
 registry. Part 2 of the blog shows both steps with screenshots.
 
 The manual install is recommended for production: turn the setting on, upload the `.pak` under Administration,
 Integrations, Repository with "Ignore the PAK file signature checking", then turn the setting off.
 
-The scripted install needs Python `requests` on the host that runs it. It uses the cluster administration API of
-VCF Operations (CaSA) with the local `admin` account, and no browser. No API sets "Allow unsigned PAK installation"
-(KB 415279), so the administrator turns it on in the admin console first, and the script refuses to start without
-`FEDMP_UNSIGNED_PAK_ENABLED=1`:
+The upload itself is always done in the UI: the CaSA upload API of VCF Operations refuses a pack without a Broadcom
+signature even while the setting is on (tested on 9.1.2). `install/install_unsigned.sh` does everything around that
+step, with Python `requests` and the local `admin` account, and no browser: it checks the signatures, turns the
+setting on through the CaSA API, waits while you upload the pack in the UI, turns the setting off again however it
+ends, stops and starts the NSX Federation accounts, and deletes the definitions an older version left behind:
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
-# admin console: Administrator Settings > Security Settings > Enable unsigned PAK installation
-FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh pack/build/NSXFederation_<version>.pak
-# admin console: turn the setting off again
+install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # then upload the file in the UI as it says
 ```
 
-After an upgrade of the pack, stop and start the account. `install_unsigned.sh` also deletes the alert, symptom
-and recommendation definitions the new version no longer ships (`install/cleanup_content.py`).
+After an install, the account must be stopped and started: VCF Operations starts it before the cloud proxy has
+loaded the new adapter and leaves it FAILED (`install_unsigned.sh` does it; after an install by hand, do it in
+Administration, Integrations, Accounts).
 
 ## Tested with
 

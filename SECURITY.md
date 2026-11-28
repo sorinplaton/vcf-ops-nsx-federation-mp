@@ -14,8 +14,9 @@ Give the version of the pack, the versions of NSX and VCF Operations, and the st
   adapter kind and the NSX clusters of the built-in NSX integration. It deletes objects of its own account only
   when "Delete objects that left NSX after (days)" is above 0 (default 0).
 - **Install scripts:** `install/` holds scripts run by an administrator from the build host. `diagnostics.py` only
-  reads. `install_unsigned.sh` and `install_pak.py` install the pack through the CaSA API of VCF Operations, with
-  the local admin account and basic authentication. `federation_groups.py` and
+  reads. `install_unsigned.sh` and `install_pak.py` switch "Allow unsigned PAK installation" through the CaSA API
+  of VCF Operations (local admin account, basic authentication), wait for the administrator's upload in the UI,
+  switch the setting off again and restart the accounts. `federation_groups.py` and
   `notification_rules.py` create or update the per-federation groups (and their policy assignment) and a
   notification rule. `cleanup_content.py` deletes only definitions with the IDs the pack generates and, with
   `--legacy-objects`, the objects of the pack keyed by name before 1.9.0. No script reads or prints a credential
@@ -75,6 +76,7 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   packages that have no fixed version in Debian 12, and three on setuptools 70.3.0, the `pkg_resources` copy that
   pip bundles.
 - The pack is not signed by Broadcom: installing it requires "Allow unsigned PAK installation" in VCF Operations.
-  No API sets it (KB 415279): an administrator turns it on in the admin console before the install and off after
-  it. `install/install_unsigned.sh` refuses to start unless `FEDMP_UNSIGNED_PAK_ENABLED=1` confirms the setting is
-  on, and reminds the administrator to turn it off at the end.
+  KB 415279 shows the admin console; the CaSA API of the appliance sets it too
+  (`/casa/upgrade/cluster/pak/allow_unsigned_pak`). `install/install_unsigned.sh` turns it on just before the
+  upload and off again however it ends, and reads it back each time. The upload stays in the UI: the CaSA upload
+  API refuses an unsigned pack even with the setting on (VCF Operations 9.1.2).
