@@ -19,6 +19,25 @@ The adapter code and the pack content are unchanged; the adapter image is not re
   reference, what a call that keeps failing does, CA extensions for trust `ca`, the OpenSSL version of the 1.13.7
   image, the signature options of `verify_pak.sh` (EN and FR).
 
+## 1.14.0 (2026-11-28)
+
+The pack version moves to 1.14.0: the pack carries an icon and a licence text, and it states the VCF Operations
+version it needs. The adapter code and the adapter image base (Wolfi) are those of 1.13.7.
+
+- `pack/manifest.txt`: `vcops_minimum_version` is `9.1.1`, the version the pack is written for (it was `8.10.0`,
+  the default of the SDK template).
+- `pack/eula.txt`: the install wizard shows that the pack is a community project, not signed or supported by
+  Broadcom, followed by the MIT licence. Before, it showed "There is no EULA associated with this Management
+  Pack".
+- `pack/icon.png`: the federation icon at 256 px, written by `tools/gen_icons.py`, is the icon of the pack.
+- The pack file is `NSXFederation_1.14.0.pak`. From this release the release number and the pack version are
+  the same again.
+- Tested in the lab with VCF Operations 9.1.2.0 on a lab build: upgrade from pack 1.13.0, licence text shown at
+  install, same alert, symptom and recommendation definitions, account collecting with every object reporting
+  metrics.
+- Release 1.13.6, the last one on the Debian 12 base, was installed through Artifactory and collected in the lab.
+- `v1.14.0` is the last release with key signatures (`cosign.pub`) next to the keyless ones.
+
 ## 1.13.7 (2026-11-27)
 
 The adapter image moves to a Wolfi base; the adapter code and the pack content are unchanged.
