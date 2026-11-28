@@ -78,7 +78,7 @@ registre interne et NSX, et seul l'hôte de copie accède à Internet.
 
 | Depuis | Vers | Port | Usage |
 | --- | --- | --- | --- |
-| Hôte de construction | Internet (dépôts Docker, Google Chrome et de la distribution, GitHub, Docker Hub, `cgr.dev` et le dépôt de paquets Wolfi, PyPI) | TCP 443 | Installation des outils, clone du dépôt, build des images d'outillage et de l'adaptateur. Via un proxy si le site en utilise un |
+| Hôte de construction | Internet (dépôts Docker et de la distribution, GitHub, Docker Hub, `cgr.dev` et le dépôt de paquets Wolfi, PyPI) | TCP 443 | Installation des outils, clone du dépôt, build des images d'outillage et de l'adaptateur. Via un proxy si le site en utilise un |
 | Hôte de construction | Registre | TCP 5000, ou le port du registre | Push de l'image de l'adaptateur. En local quand le registre tourne sur l'hôte de construction, comme dans le lab |
 | Hôte de construction | VCF Operations | TCP 443 | Console d'administration et interface du produit dans un navigateur, Suite API pour les scripts des étapes 6 à 10 |
 | Hôte de construction | vCenter de la VM du proxy cloud | TCP 443 | Opérations d'invité `govc` de l'étape 4. Inutile si le certificat est copié par SSH |
@@ -404,8 +404,7 @@ construit à partir des sources.
 - [ ] Une approbation de changement pour activer « Allow unsigned PAK installation » le temps de
       l'installation, si l'organisation l'exige. Le pack n'est pas signé par Broadcom (KB 415279).
 - [ ] Outils de l'hôte de construction : Docker Engine, `git`, `unzip` et Python 3 avec `requests`, installés
-      comme ci-dessous. Pour certaines étapes, également `govc` (étape 4), Node.js 22 ou ultérieur et Google
-      Chrome (installation par script de l'étape 6).
+      comme ci-dessous. Pour certaines étapes, également `govc` (étape 4).
 - [ ] Le fichier de paramètres `~/fedmp.env`, rempli comme ci-dessous.
 
 ### Outils de l'hôte de construction
@@ -470,26 +469,6 @@ affiche la version :
 curl -fsSL "https://github.com/vmware/govmomi/releases/latest/download/govc_$(uname -s)_$(uname -m).tar.gz" \
   | sudo tar -C /usr/local/bin -xzf - govc
 govc version
-```
-
-Node.js 22 ou ultérieur et Google Chrome servent à l'installation par script de l'étape 6 : les scripts
-pilotent un Chrome headless depuis Node.js, et ils utilisent le client WebSocket intégré à Node.js à partir de
-la version 22. Les ignorer pour l'installation à la main. Ubuntu 26.04 fournit Node.js 22 ; sur une version plus
-ancienne, prendre Node.js 22 sur [nodejs.org](https://nodejs.org/en/download) :
-
-```bash
-sudo apt-get install -y nodejs
-curl -fsSLO https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-sudo apt-get install -y ./google-chrome-stable_current_amd64.deb && rm google-chrome-stable_current_amd64.deb
-node --version            # v22 ou ultérieure
-google-chrome --version
-```
-
-RHEL, Rocky Linux ou AlmaLinux 9 :
-
-```bash
-sudo dnf module install -y nodejs:22
-sudo dnf install -y https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm
 ```
 
 ### Le fichier de paramètres
@@ -794,24 +773,26 @@ L'option s'applique à toute l'instance VCF Operations : tant qu'elle est active
 
 *À exécuter sur : l'hôte de construction.* Avec l'option A ou sa variante, n'importe quel hôte Linux avec un
 clone de ce dépôt et `~/fedmp.env` ([Le fichier de paramètres](#le-fichier-de-paramètres)) convient. L'hôte a
-besoin de Google Chrome, de Node.js 22 ou ultérieur ([Outils pour certaines étapes](#outils-pour-certaines-étapes))
-et de Python 3 avec `requests`. Les scripts pilotent un Chrome headless via des appels internes à l'interface
-de VCF Operations. Ces appels ne sont pas pris en charge et peuvent changer à chaque version. Le Chrome
-headless accepte le certificat de VCF Operations sans le vérifier : lancer les scripts sur un réseau de
-confiance.
+besoin de Python 3 avec `requests` et d'un accès HTTPS à VCF Operations. Les scripts utilisent l'API
+d'administration du cluster de VCF Operations (CaSA, `/casa/upgrade/cluster/pak/...`) avec le compte local `admin`
+et son mot de passe (`OPS_PW`) ; ils vérifient le certificat de VCF Operations avec le magasin du système, ou avec
+`OPS_CA` (`OPS_INSECURE=1` désactive la vérification, en laboratoire seulement). Aucun navigateur n'intervient.
 
-`upi.sh enableUPI` se connecte à la console d'administration et active l'option. `install_unsigned.sh` envoie
-le pack, attend la fin de l'installation, supprime les définitions d'alertes, de symptômes et de recommandations
-laissées par une version plus ancienne, puis désactive l'option. Mettre dans `PAK` le fichier à installer : la
-ligne `PAK` ci-dessous convient à l'option B ; avec l'option A ou sa variante, donner le chemin complet du
-`.pak` téléchargé ou réécrit.
+Aucune API n'active ni ne désactive « Allow unsigned PAK installation » (KB 415279). Un administrateur l'active
+dans la console d'administration (Administrator Settings, Security Settings, « Enable unsigned PAK installation »)
+avant l'installation, et la désactive après. `install_unsigned.sh` s'arrête, avec le code de sortie 3 et ces
+instructions, sauf si `FEDMP_UNSIGNED_PAK_ENABLED=1` indique que l'option est activée. Il envoie ensuite le pack,
+attend la fin de l'installation, et supprime les définitions d'alertes, de symptômes et de recommandations laissées
+par une version plus ancienne. Mettre dans `PAK` le fichier à installer : la ligne `PAK` ci-dessous convient à
+l'option B ; avec l'option A ou sa variante, donner le chemin complet du `.pak` téléchargé ou réécrit.
 
 ```bash
 set -a; source ~/fedmp.env; set +a
 cd ~/vcf-ops-nsx-federation-mp
 PAK=pack/build/NSXFederation_$VERSION.pak     # option A : le chemin du .pak téléchargé
-install/upi.sh enableUPI
-install/install_unsigned.sh "$PAK"
+# console d'administration : Administrator Settings > Security Settings > Enable unsigned PAK installation
+FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh "$PAK"
+# console d'administration : désactiver de nouveau l'option
 ```
 
 `install_unsigned.sh` vérifie d'abord les signatures avec `install/verify_pak.sh`. Un pack publié accompagné de
@@ -832,18 +813,13 @@ refusée. Les vérifications de signature ont besoin des services Sigstore (`tuf
 `rekor.sigstore.dev`) et du registre de l'image ; sur un hôte qui ne les joint pas, définir `FEDMP_VERIFY=0` et
 utiliser `FEDMP_PAK_SHA256`.
 
-Lancer `install_unsigned.sh` après `upi.sh` : la connexion à la console d'administration ferme la session de
-l'interface du produit, et le script d'installation se reconnecte. Le script d'installation désactive l'option
-quelle que soit l'issue, et arrête le Chrome headless. Le code de sortie 0 signifie que l'installation est
-terminée et que l'option est désactivée. Une ligne `WARNING: orphan definitions were not all removed` signifie
-que seul le nettoyage après l'installation a échoué, le plus souvent sur le certificat de VCF Operations
-(`OPS_CA` ou `OPS_INSECURE` dans le fichier de paramètres) ; lancer
-`python3 install/cleanup_content.py "$PAK" --delete` une fois cette variable définie. Une ligne
-`WARNING: unsigned PAK installation is still enabled` signifie que le script n'a pas pu désactiver l'option :
-le faire dans la console d'administration.
-
-Pour lire seulement l'état de l'option, lancer `install/upi.sh getUPIStatus`, puis `install/chrome.sh stop` :
-`upi.sh` laisse tourner le Chrome headless, et ce Chrome détient la session de la console d'administration.
+Le code de sortie 0 signifie que l'installation est terminée ; le script rappelle alors de désactiver l'option, ce
+qu'il ne peut pas faire lui-même. Une ligne `WARNING: orphan definitions were not all removed` signifie que seul le
+nettoyage après l'installation a échoué, le plus souvent sur le certificat de VCF Operations (`OPS_CA` ou
+`OPS_INSECURE` dans le fichier de paramètres) ; lancer `python3 install/cleanup_content.py "$PAK" --delete` une
+fois cette variable définie. Si le guide CaSA de votre appliance (`https://<VCF Operations>/casa/api-guide.html`)
+demande plus de champs que ceux envoyés par le script, les donner en JSON dans `FEDMP_CASA_UPLOAD_FIELDS`
+(téléversement) ou `FEDMP_CASA_INSTALL_BODY` (installation).
 
 Vérifier que le pack NSX Federation apparaît dans sa nouvelle version sous Administration, Integrations,
 Repository.

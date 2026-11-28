@@ -74,7 +74,7 @@ internal registry and NSX, and only the mirror host reaches the internet.
 
 | From | To | Port | Used for |
 | --- | --- | --- | --- |
-| Build host | Internet (Docker, Google Chrome and distribution repositories, GitHub, Docker Hub, `cgr.dev` and the Wolfi package repository, PyPI) | TCP 443 | Installing the tools, cloning the repository, building the tooling and adapter images. Through a proxy if the site uses one |
+| Build host | Internet (Docker and distribution repositories, GitHub, Docker Hub, `cgr.dev` and the Wolfi package repository, PyPI) | TCP 443 | Installing the tools, cloning the repository, building the tooling and adapter images. Through a proxy if the site uses one |
 | Build host | Registry | TCP 5000, or the registry port | Pushing the adapter image. Local when the registry runs on the build host, as in the lab |
 | Build host | VCF Operations | TCP 443 | Admin console and product UI in a browser, and the Suite API for the scripts of steps 6 to 10 |
 | Build host | vCenter of the cloud proxy VM | TCP 443 | `govc` guest operations of step 4. Not needed when the certificate is copied over SSH |
@@ -388,7 +388,7 @@ Steps 1 to 5 are for Option B. They prepare a build host, a registry and a pack 
 - [ ] A change approval to turn on "Allow unsigned PAK installation" for the length of the install, if the
       organisation requires one. The pack is not signed by Broadcom (KB 415279).
 - [ ] Build host tools: Docker Engine, `git`, `unzip` and Python 3 with `requests`, installed as below. For
-      some steps, also `govc` (step 4), Node.js 22 or later and Google Chrome (scripted install of step 6).
+      some steps, also `govc` (step 4).
 - [ ] The settings file `~/fedmp.env`, filled in as below.
 
 ### Build host tools
@@ -450,26 +450,6 @@ proxy VM. Skip this install when that copy goes over SSH. The last line prints t
 curl -fsSL "https://github.com/vmware/govmomi/releases/latest/download/govc_$(uname -s)_$(uname -m).tar.gz" \
   | sudo tar -C /usr/local/bin -xzf - govc
 govc version
-```
-
-Node.js 22 or later and Google Chrome run the scripted install of step 6: the scripts drive a headless Chrome
-from Node.js, and they use the WebSocket client that Node.js has built in from version 22. Skip both for the
-install by hand. Ubuntu 26.04 ships Node.js 22; on an older release, take Node.js 22 from
-[nodejs.org](https://nodejs.org/en/download):
-
-```bash
-sudo apt-get install -y nodejs
-curl -fsSLO https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-sudo apt-get install -y ./google-chrome-stable_current_amd64.deb && rm google-chrome-stable_current_amd64.deb
-node --version            # v22 or later
-google-chrome --version
-```
-
-RHEL, Rocky Linux or AlmaLinux 9:
-
-```bash
-sudo dnf module install -y nodejs:22
-sudo dnf install -y https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm
 ```
 
 ### The settings file
@@ -759,23 +739,27 @@ time short and check at the end that the switch is off.
 ### Scripted
 
 *Run on: the build host.* With Option A or the mirror variant, any Linux host with a clone of this repository
-and `~/fedmp.env` ([The settings file](#the-settings-file)) is suitable. The host needs Google Chrome, Node.js 22
-or later ([Tools for some steps](#tools-for-some-steps)) and Python 3 with `requests`. The scripts drive a
-headless Chrome through calls that are internal to the VCF Operations UI. These calls are unsupported and can
-change with any release. The headless Chrome accepts the certificate of VCF Operations without checking it, so
-run the scripts on a trusted network.
+and `~/fedmp.env` ([The settings file](#the-settings-file)) is suitable. The host needs Python 3 with `requests`
+and HTTPS access to VCF Operations. The scripts use the cluster administration API of VCF Operations (CaSA,
+`/casa/upgrade/cluster/pak/...`) with the local `admin` account and its password (`OPS_PW`); they check the
+certificate of VCF Operations against the system store, or against `OPS_CA` (`OPS_INSECURE=1` skips the check, lab
+only). No browser is involved.
 
-`upi.sh enableUPI` logs in to the admin console and turns the switch on. `install_unsigned.sh` uploads the
-pack, waits for the install to finish, deletes the alert, symptom and recommendation definitions an older
-version left behind, and turns the switch off. Set `PAK` to the file to install: the `PAK` line below is right
-for Option B; with Option A or the mirror variant, give the full path of the downloaded or rewritten `.pak`.
+No API turns "Allow unsigned PAK installation" on or off (KB 415279). An administrator turns it on in the admin
+console (Administrator Settings, Security Settings, "Enable unsigned PAK installation") before the install and off
+after it. `install_unsigned.sh` stops, with exit code 3 and those instructions, unless `FEDMP_UNSIGNED_PAK_ENABLED=1`
+says the setting is on. It then uploads the pack, waits for the install to finish, and deletes the alert, symptom
+and recommendation definitions an older version left behind. Set `PAK` to the file to install: the `PAK` line below
+is right for Option B; with Option A or the mirror variant, give the full path of the downloaded or rewritten
+`.pak`.
 
 ```bash
 set -a; source ~/fedmp.env; set +a
 cd ~/vcf-ops-nsx-federation-mp
 PAK=pack/build/NSXFederation_$VERSION.pak     # Option A: the path of the downloaded .pak
-install/upi.sh enableUPI
-install/install_unsigned.sh "$PAK"
+# admin console: Administrator Settings > Security Settings > Enable unsigned PAK installation
+FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh "$PAK"
+# admin console: turn the setting off again
 ```
 
 `install_unsigned.sh` first checks the signatures with `install/verify_pak.sh`. A released pack with its
@@ -793,17 +777,12 @@ example `FEDMP_RELEASE=1.13.7`) accepts only the signatures of that release, so 
 The signature checks need the Sigstore services (`tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev`) and the
 registry of the image; on a host without them, set `FEDMP_VERIFY=0` and use `FEDMP_PAK_SHA256`.
 
-Run `install_unsigned.sh` after `upi.sh`: the admin console login ends the product UI session, and the install
-script logs in again. The install script turns the switch off however it ends, and stops the headless Chrome.
-Exit code 0 means the install completed and the switch is off. A line
-`WARNING: orphan definitions were not all removed` means only the clean-up after the install failed, usually on
-the certificate of VCF Operations (`OPS_CA` or `OPS_INSECURE` in the settings file); run
-`python3 install/cleanup_content.py "$PAK" --delete` once that variable is set. A line
-`WARNING: unsigned PAK installation is still enabled` means the script could not turn the switch off: do it in
-the admin console.
-
-To read the switch on its own, run `install/upi.sh getUPIStatus`, then `install/chrome.sh stop`: `upi.sh` leaves
-the headless Chrome running, and that Chrome holds the admin console session.
+Exit code 0 means the install completed; the script then reminds you to turn the setting off, which it cannot do
+itself. A line `WARNING: orphan definitions were not all removed` means only the clean-up after the install failed,
+usually on the certificate of VCF Operations (`OPS_CA` or `OPS_INSECURE` in the settings file); run
+`python3 install/cleanup_content.py "$PAK" --delete` once that variable is set. If the CaSA guide of your appliance
+(`https://<VCF Operations>/casa/api-guide.html`) asks for more fields than the script sends, give them as JSON in
+`FEDMP_CASA_UPLOAD_FIELDS` (upload) or `FEDMP_CASA_INSTALL_BODY` (install).
 
 Check that Administration, Integrations, Repository lists the NSX Federation pack with the new version.
 

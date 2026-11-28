@@ -128,11 +128,11 @@ désactive l'option.
   GitHub. Ce n'est pas un produit Broadcom : Broadcom ne le signe pas, et aucun tiers ne peut obtenir cette
   signature.
 - **Combien de temps l'option reste activée.** Le temps du téléversement et de l'installation seulement.
-  `install/upi.sh enableUPI` l'active juste avant l'installation, et `install/install_unsigned.sh` la désactive
-  quelle que soit l'issue de l'installation : succès, échec, Ctrl-C ou terminal perdu. Le script réessaie pendant
-  dix minutes au plus tant que l'installation est encore en cours, et se termine avec un code différent de 0 si
-  l'option est toujours activée. L'option s'applique à toute l'instance : l'administrateur vérifie donc à la fin
-  que la console d'administration l'affiche désactivée.
+  Aucune API ne la règle (KB 415279) : l'administrateur l'active dans la console d'administration juste avant
+  l'installation et la désactive juste après. `install/install_unsigned.sh` refuse de démarrer sauf si
+  `FEDMP_UNSIGNED_PAK_ENABLED=1` confirme que l'option est activée, et rappelle à la fin de la désactiver. L'option
+  s'applique à toute l'instance : l'administrateur vérifie donc à la fin que la console d'administration l'affiche
+  désactivée.
 - **Ce qui remplace la signature Broadcom.** Trois vérifications, toutes faites par l'organisation :
   1. Étape 4 : `cosign` vérifie les signatures de l'image du pack et de l'image de l'adaptateur. Elles doivent
      nommer ce dépôt, son workflow de publication et le tag de la version, et figurer dans le journal de
@@ -530,8 +530,9 @@ export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy de l'étape 6
 export FEDMP_RELEASE=<version, ex. 1.13.7>                            # facultatif : refuse les signatures des autres versions
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
-install/upi.sh enableUPI
-install/install_unsigned.sh NSXFederation_${V}_site.pak               # vérifie à nouveau, installe, désactive l'option
+# console d'administration : Administrator Settings > Security Settings > Enable unsigned PAK installation
+FEDMP_UNSIGNED_PAK_ENABLED=1 install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie à nouveau, installe (API CaSA)
+# console d'administration : désactiver de nouveau l'option
 ```
 
 Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, rien n'est vérifié : le pack réécrit n'a pas de
