@@ -27,6 +27,7 @@ MOVES = re.compile(r"(^collection\||_age_hours$|_minutes$|minutes_since|seconds_
                    r"full_sync_duration_s|password_days_left|cert_min_days|days_to_expiry|hit_count|uptime|"
                    r"availability_pct|changes_detected|recent_changes|last_change)")
 ADDED = {"replication_source", "rtep_api"}  # new in 1.14.0
+SINGULAR = {"metrics": "metric", "properties": "property", "events": "event"}
 
 
 def load(path: str) -> Run:
@@ -82,7 +83,7 @@ def compare(before: Run, after: Run):
             for k in sorted(set(a) | set(b), key=str):
                 if a.get(k) == b.get(k) and (k in a) == (k in b):
                     continue
-                what = f"{kind} {name!r} {part[:-1]} {k}: " + (
+                what = f"{kind} {name!r} {SINGULAR[part]} {k}: " + (
                     f"{a.get(k)!r} -> {b.get(k)!r}" if k in a and k in b else
                     f"only in the first run ({a.get(k)!r})" if k in a else f"only in the second run ({b.get(k)!r})")
                 if part == "properties" and k in ADDED:

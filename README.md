@@ -91,6 +91,8 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `tools/gen_*.py` | Generators for the content, the icons and the feature list. They read the object model from `adapter.py` and write into `pack/content`, `pack/conf/images`, `docs/FEATURES.md` and `docs/FEATURES.fr.md` |
 | `tools/localrun.py` | Runs a collection against live NSX managers without VCF Operations |
 | `tools/test_gaps.py` | The same run with chosen NSX calls made to fail, to check that their data is reported as unknown |
+| `tools/compare_runs.py` | Compares two `localrun.py` outputs (text or JSON) and lists every value that differs |
+| `tools/record_fixture.py` | Records the answers of the calls 1.14.0 adds from a live NSX, anonymised like `tests/fixtures/federation.json` |
 | `tools/repack.py` | Rewrites the registry address inside a built `.pak` |
 | `tools/image_lock.sh` | Writes `pack/image-requirements.txt`, the Python packages of a built adapter image, which CI audits |
 | `tools/schemas/` | The SDK schema files for alert definitions and traversal specs. They must stay out of `pack/content` (see the blog) |
@@ -104,6 +106,7 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
 | `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: verify, scan, promote, install ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
+| `docs/BETA-LAB.md` | The lab checklist of the 1.14.0-beta.1 beta, its expected results and the rollback to 1.13.x |
 | `docs/RELEASE.md` | Maintainer guide: the release workflow (tag, build, keyless signatures, ghcr.io and Docker Hub), the manual fallback, and what to do if the signing key is lost |
 | `pak-image/` | The image that carries the `.pak` on `ghcr.io` and Docker Hub, and its Docker Hub description |
 | `SECURITY.md`, `CHANGELOG.md` | How to report a vulnerability, what the pack can do, supply chain; the changes of each release |

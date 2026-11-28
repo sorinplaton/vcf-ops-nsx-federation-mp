@@ -2,9 +2,41 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## Unreleased
+## Unreleased: 1.14.0-beta.1
 
-The adapter code and the pack content are unchanged; the adapter image is not rebuilt.
+A lab-only beta, not published: no tag, no GitHub release, no image on ghcr.io or Docker Hub. Pack version 1.14.0;
+`1.14.0-beta.1` is only the tag of the adapter image built for the lab. [docs/BETA-LAB.md](docs/BETA-LAB.md) is the
+lab checklist and the rollback to 1.13.x. Object keys and metric names are unchanged.
+
+- NSX calls:
+  - Replication of each location: from the flow details of the Global Manager
+    (`/global-manager/api/v1/observability/flow-details`, public API) and the connection state of
+    `/api/v1/sites/status`. `/api/v1/federation/replication/gm/sites/{id}/status`, which is not in the public API
+    reference, is read only for a location the flow details do not cover. On the new path
+    "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) has no value: the flow details carry no such
+    time. New property "Replication data source".
+  - Inter-site (RTEP) data of each edge cluster and edge node: from the Policy API (`.../edge-clusters/{id}/
+    remote-tep-connectivity/status`, `.../edge-nodes/{id}/remote-tep-connectivity/bgp/summary` and
+    `.../tunnels/statistics`), with the Manager calls (`/api/v1/edge-clusters/{id}/inter-site/status`,
+    `/api/v1/transport-nodes/{id}/inter-site/bgp/summary` and `.../inter-site/statistics`) as the fallback. A 404
+    from the Policy API sends that Local Manager to the Manager API for 30 minutes; any other failure falls back in
+    the same cycle, and is not a data gap when the fallback answers. New property "API of the inter-site (RTEP)
+    data" on the location.
+  - The flow details are read in both spellings of their lists (`flow_info`/`queue_infos` of the schema and
+    `monitoring_info`/`queue_info` of the example of the NSX 9.1 API reference).
+- Install: `install_pak.py` and `install_unsigned.sh` use the CaSA API of VCF Operations (upload, install, status,
+  basic authentication of the local admin account) and check its certificate. The headless Chrome and the calls
+  internal to the UI are gone (`chrome.sh`, `upi.sh`, `uitoken.mjs`, `uisess.mjs`, `adminupi.mjs`, `opsui.py`). No
+  API sets "Allow unsigned PAK installation" (KB 415279): the script stops (exit code 3) until the administrator
+  turns it on and confirms with `FEDMP_UNSIGNED_PAK_ENABLED=1`, and reminds them to turn it off.
+- Tests: the Policy RTEP path, its fallback and the flow-details path, on temporary test data built from the
+  examples of the NSX 9.1.0 API reference (`tests/fixtures/policy_rtep_temporary.json`, replaced by lab recordings
+  in step 2 of docs/BETA-LAB.md); the CaSA install. One test changed: `test_flow_latency_is_kept_when_the_
+  replication_status_call_fails` now expects the flows of a location covered by the flow details to come from them.
+- Lab tools: `tools/compare_runs.py` (two `localrun.py` outputs, every value that differs) and
+  `tools/record_fixture.py` (records the new calls from a live NSX, anonymised like `tests/fixtures/federation.json`).
+
+Also in this beta, from the review merged in pull request 26 (no change to the adapter or the pack content):
 
 - `install/verify_pak.sh`: a pack without its `.sigstore.json` that names the release image
   (`sorinplaton/nsxfederation` on ghcr.io or Docker Hub) must have a verified image signature; before, it was
