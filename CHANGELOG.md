@@ -13,8 +13,9 @@ lab checklist and the rollback to 1.13.x. Object keys and metric names are uncha
     (`/global-manager/api/v1/observability/flow-details`, public API) and the connection state of
     `/api/v1/sites/status`. `/api/v1/federation/replication/gm/sites/{id}/status`, which is not in the public API
     reference, is read only for a location the flow details do not cover. On the new path
-    "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) has no value: the flow details carry no such
-    time. New property "Replication data source".
+    "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) is the time since the Global Manager last
+    measured the location (the newest `latency_measured_ts` of its flows). New property "Replication data
+    source".
   - Inter-site (RTEP) data of each edge cluster and edge node: from the Policy API (`.../edge-clusters/{id}/
     remote-tep-connectivity/status`, `.../edge-nodes/{id}/remote-tep-connectivity/bgp/summary` and
     `.../tunnels/statistics`), with the Manager calls (`/api/v1/edge-clusters/{id}/inter-site/status`,

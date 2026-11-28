@@ -690,8 +690,9 @@ FLOW_BAD = ("DISCONNECTED", "ERROR")
 
 def flow_summary(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     """Per location path, from GET .../observability/flow-details: the highest latency NSX measured on the flows between
-    the Global Manager and the location, how full the fullest sync queue of these flows is (in %), and the type and
-    status of each of these flows. Only the flows between a Global Manager and a location count, and a negative latency
+    the Global Manager and the location, how full the fullest sync queue of these flows is (in %), the type and
+    status of each of these flows, and when the Global Manager last measured the location (the newest
+    latency_measured_ts, epoch ms). Only the flows between a Global Manager and a location count, and a negative latency
     is read as no measurement. The schema names the lists flow_info and queue_infos; the example of the NSX 9.1 API
     reference names them monitoring_info and queue_info, so both spellings are read."""
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
@@ -704,8 +705,11 @@ def flow_summary(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         for path in (c.get("from_site_path"), c.get("to_site_path")):
             if not str(path or "").startswith("/global-infra/sites/"):
                 continue
-            e = seen.setdefault(path, {"rtt": [], "queue": [], "flows": []})
+            e = seen.setdefault(path, {"rtt": [], "queue": [], "flows": [], "measured": []})
             e["flows"].append((flow_type, str(c.get("status") or "UNKNOWN").upper()))
+            if num(c.get("latency_measured_ts")) and c["latency_measured_ts"] > 0:
+                ts = float(c["latency_measured_ts"])
+                e["measured"].append(ts * 1000 if ts < 1e11 else ts)  # seconds or milliseconds
             if num(c.get("latency_millis")) and c["latency_millis"] >= 0:
                 e["rtt"].append(float(c["latency_millis"]))
             for q in f.get("queue_infos") or f.get("queue_info") or []:
@@ -713,7 +717,8 @@ def flow_summary(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
                     e["queue"].append(100.0 * q["current_size"] / q["max_size"])
     return {p: {"rtt_ms": max(e["rtt"]) if e["rtt"] else None,
                 "queue_pct": round(max(e["queue"]), 2) if e["queue"] else None,
-                "flows": e["flows"]} for p, e in seen.items()}
+                "flows": e["flows"], "measured_ms": max(e["measured"]) if e["measured"] else None}
+            for p, e in seen.items()}
 
 
 def rtt_pct(rtt: Optional[float], maximum: Any) -> Optional[float]:
@@ -2054,8 +2059,9 @@ class Collector:
                 "replication_flows": len(states), "replication_flows_unhealthy": len(bad),
                 "gm_rtt_ms": flow.get("rtt_ms"), "gm_rtt_pct_of_max": rtt_pct(flow.get("rtt_ms"), loc.get("maximum_rtt")),
                 "sync_queue_used_pct": flow.get("queue_pct"),
-                # the flow details carry no "last seen" time: the value is unknown on this path
-                "gm_last_seen_minutes": None})
+                # the last time the Global Manager measured the location, the "last seen" of the flow details
+                "gm_last_seen_minutes": round(max(0.0, time.time() * 1000 - flow["measured_ms"]) / 60000.0, 1)
+                if flow.get("measured_ms") else None})
             self.props(lo, {"replication_state": "; ".join(f"{t}: {st}" for t, st in states),
                             "replication_source": "flow details"})
         else:
