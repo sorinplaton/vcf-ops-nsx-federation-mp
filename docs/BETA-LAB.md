@@ -213,10 +213,10 @@ opens and when it cancels.
 | Fault | How | Expected alert |
 | --- | --- | --- |
 | A Global Manager the collector cannot reach | Account: add an address that does not answer to the Global Manager list | Global Manager is not reachable by the collector |
-| A call budget too small | Account: call budget 50 | NSX Federation collection is partial |
+| A call budget too small | Account: call budget 10 (the lab of 2026-11-28 makes fewer than 50 calls per cycle) | NSX Federation collection is partial |
 | Certificates not trusted | Account: certificate trust `enforce`, without accepting the certificates | Global Manager is not reachable by the collector (untrusted certificate) |
 | Inter-site BGP session down (Policy data) | In the lab, shut one inter-site BGP session of an edge, or disconnect its RTEP interface | Inter-site BGP of the location, edge node and RTEP tunnel alerts |
-| Tier-0 uplink BGP neighbor down | In the lab, shut the neighbor on the physical router side | Tier-0 BGP neighbor is down |
+| Tier-0 uplink BGP neighbor down | In the lab, shut the neighbor on the physical router side, or disable it on the Tier-0 | Tier-0 BGP neighbor of a stretched gateway is down |
 
 - [ ] Each alert opens on the object named in the table and cancels when the fault is undone.
 - [ ] An NSX federation alarm that opens on its own during the beta shows as its named alert ("NSX alarm: ...").
@@ -323,7 +323,7 @@ to it.
 | 2.7 Fault 5, Tier-0 BGP neighbor down | Passed: neighbor `10.1.6.1` of the Tier-0 of one location disabled through the NSX API; the alert opened after 8.5 min and cancelled after the neighbor was restored from its saved copy |
 | 2.7 Fault 4, inter-site BGP down | Passed, with lab problems: one edge put in NSX maintenance mode (NSX has no setting to shut one inter-site session). The inter-site alerts of the location, the edge node and its RTEP tunnels opened, and all cancelled by 22:15 |
 | 2.8 Signature check of the v1.13.7 pack | Passed: `adapter image signature: verified` |
-| Rollback to 1.13.7 with `install_unsigned.sh` | Passed: `installed: 1.13.0`, seven HTTP 412 answers then the setting off, account restarted, clean-up run, exit code 0 |
+| Rollback to 1.13.7 with `install_unsigned.sh` | Passed: both signatures of v1.13.7 verified, `installed: 1.13.0`, seven HTTP 412 answers then the setting off, account restarted and collecting, 0 orphan definitions, exit code 0. After three cycles: the same 98 object IDs as in 2.0 (77 live, 21 stale), so the history is kept, the same account settings and the same five open alerts |
 
 What fault 4 showed about the lab, not the pack: NSX reported the maintenance-mode change as failed (error 8804)
 although the edge entered it, and the edge took 14 minutes to recover once taken out. The edges of that location are
