@@ -6,7 +6,7 @@ Les noms des métriques, des propriétés, des alertes et des symptômes, ainsi 
 
 ## Résumé
 
-- 16 types d'objet, 175 métriques dans 25 groupes, 168 propriétés, 26 indicateurs clés.
+- 16 types d'objet, 175 métriques dans 25 groupes, 170 propriétés, 26 indicateurs clés.
 - 87 définitions d'alerte, 153 symptômes, 53 recommandations. 21 alertes pèsent sur le badge Risk, les autres sur Health.
 - 4 groupes personnalisés, 5 tableaux de bord, 13 vues en liste, 2 rapports, 1 arborescence d'inventaire, 1 icône par type d'objet.
 - Collecte en lecture seule depuis NSX. Les réglages du compte, l'approbation des certificats, le dimensionnement et la mise à niveau sont dans [OPERATIONS.md](OPERATIONS.md) (en anglais).
@@ -44,7 +44,7 @@ Les noms des métriques, des propriétés, des alertes et des symptômes, ainsi 
 | NSX Federation | `federation` | 36 | 14 | 9 |
 | Global Manager | `global_manager` | 18 | 21 | 24 |
 | Manager Node | `manager_node` | 1 | 3 | 0 |
-| Location | `location` | 31 | 31 | 28 |
+| Location | `location` | 31 | 33 | 28 |
 | Sync Channel | `sync_channel` | 1 | 6 | 1 |
 | Federation Edge Cluster | `edge_cluster` | 4 | 6 | 1 |
 | Federation Edge Node | `edge_node` | 11 | 8 | 6 |
@@ -381,7 +381,7 @@ Propriétés : Address (`address`) ; Node UUID (`uuid`) ; Federation ID (`fed
 | Availability | Availability: location healthy (100 = yes) | `availability\|availability_pct` |  |
 | Collection account | Days until the password of the collection account expires | `account\|password_days_left` |  |
 
-Propriétés : Site ID (`site_id`) ; Version (`version`) ; Same version as the Global Manager (`version_matches_gm`) ; Local Manager address (`local_manager_address`) ; RTEP addresses (`rtep_ips`) ; Maximum RTT setting (ms) (`maximum_rtt_ms`) ; Local Manager cluster status (`cluster_status`) ; Last full sync stage (`full_sync_stage`) ; Backup enabled (`backup_enabled`) ; Last backup result (`backup_last_result`) ; First certificate to expire (`cert_first_to_expire`) ; Certificate trust (`certificate_trust`) ; Collector error (`collector_error`) ; NSX release newer than the Global Manager (`release_newer_than_gm`) ; Upgrade status (`upgrade_status`) ; Upgrade target version (`upgrade_target_version`) ; Federation alarm alerts raised by (`alarm_alerts_by`) ; Replication flows (`replication_state`) ; Onboarding status (`onboarding_status`) ; Site path (`site_path`) ; Local Manager certificate thumbprint (from the Global Manager) (`lm_thumbprint`) ; Clock offset to the active Global Manager (`clock_offset_to_gm`) ; NTP servers (`ntp_servers`) ; NTP service (`ntp_service`) ; NSX configuration limit most used (`capacity_fullest`) ; NSX configuration limits above a threshold (`capacity_over_threshold`) ; Global objects overridden at this location (`overridden_list`) ; Configuration limit alerts raised by (`capacity_alerts_by`) ; Password expiry of the collection account (`password_expiry`) ; Locations in outage (`location_outage`) ; Federation ID (`federation_id`).
+Propriétés : Site ID (`site_id`) ; Version (`version`) ; Same version as the Global Manager (`version_matches_gm`) ; Local Manager address (`local_manager_address`) ; RTEP addresses (`rtep_ips`) ; Maximum RTT setting (ms) (`maximum_rtt_ms`) ; Local Manager cluster status (`cluster_status`) ; Last full sync stage (`full_sync_stage`) ; Backup enabled (`backup_enabled`) ; Last backup result (`backup_last_result`) ; First certificate to expire (`cert_first_to_expire`) ; Certificate trust (`certificate_trust`) ; Collector error (`collector_error`) ; NSX release newer than the Global Manager (`release_newer_than_gm`) ; Upgrade status (`upgrade_status`) ; Upgrade target version (`upgrade_target_version`) ; Federation alarm alerts raised by (`alarm_alerts_by`) ; Replication flows (`replication_state`) ; Replication data source (`replication_source`) ; API of the inter-site (RTEP) data (`rtep_api`) ; Onboarding status (`onboarding_status`) ; Site path (`site_path`) ; Local Manager certificate thumbprint (from the Global Manager) (`lm_thumbprint`) ; Clock offset to the active Global Manager (`clock_offset_to_gm`) ; NTP servers (`ntp_servers`) ; NTP service (`ntp_service`) ; NSX configuration limit most used (`capacity_fullest`) ; NSX configuration limits above a threshold (`capacity_over_threshold`) ; Global objects overridden at this location (`overridden_list`) ; Configuration limit alerts raised by (`capacity_alerts_by`) ; Password expiry of the collection account (`password_expiry`) ; Locations in outage (`location_outage`) ; Federation ID (`federation_id`).
 
 ### Sync Channel
 

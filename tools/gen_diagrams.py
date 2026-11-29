@@ -138,7 +138,7 @@ def install_option_b(fr):
     if fr:
         return finish(p, "Option B : flux réseau de l'hôte de construction et du proxy cloud", 1100, 512,
                       "Flux réseau. Chaque flèche part du système qui ouvre la connexion. Traits pleins : l'hôte de construction. Pointillés : le proxy cloud.",
-                      ["TCP 443 vers Internet : Docker, Chrome, git, paquets Python et Node.js ; le clone (github.com) ; les images de base (Docker Hub) ; "
+                      ["TCP 443 vers Internet : Docker, git, paquets Python ; le clone (github.com) ; les images de base (Docker Hub) ; "
                        "les paquets du SDK et de l'adaptateur (PyPI) ; la base Wolfi de l'image de l'adaptateur (cgr.dev).",
                        "TCP 5000 : push de l'image (étape 3).",
                        "TCP 443 : pack, compte, scripts (étapes 6 à 10).",
@@ -149,7 +149,7 @@ def install_option_b(fr):
                        "TCP 443 : collecte."], None)
     return finish(p, "Option B: network flows of the build host and of the cloud proxy", 1100, 512,
                   "Network flows. Each arrow starts at the system that opens the connection. Solid: the build host. Dashed: the cloud proxy.",
-                  ["TCP 443 to the internet: Docker, Chrome, git, Python and Node.js packages; the clone (github.com); base images (Docker Hub); "
+                  ["TCP 443 to the internet: Docker, git, Python packages; the clone (github.com); base images (Docker Hub); "
                    "SDK and adapter packages (PyPI); the Wolfi base of the adapter image (cgr.dev).",
                    "TCP 5000: push the image (step 3).",
                    "TCP 443: upload the pack, account, scripts (steps 6-10).",

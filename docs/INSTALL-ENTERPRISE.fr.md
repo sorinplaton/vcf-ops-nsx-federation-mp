@@ -13,8 +13,9 @@ Les étapes 2 à 7 ont été testées le 2026-11-26 avec les versions `v1.13.3`,
 Container Registry 7.161.26 (l'édition gratuite d'Artifactory) servi en HTTPS avec une autorité interne. Ce mode a
 ensuite été exécuté de bout en bout le 2026-11-27 avec la version `v1.13.5` : lecture anonyme sur
 `vcfops-approved`, récupération par le proxy cloud, installation depuis Artifactory, compte, et retour arrière vers
-`v1.13.3`. La version `v1.13.7` a suivi le même parcours le même jour, sans le retour arrière. La désinstallation
-et JFrog Xray restent à tester. [Ce qui a été testé](#ce-qui-a-été-testé) détaille chaque étape.
+`v1.13.3`. La version `v1.13.7` a suivi le même parcours le même jour, sans le retour arrière. Le 2026-11-28, la
+version 1.14.0 a été installée par-dessus `v1.13.7` puis ramenée à celle-ci, depuis le registre du lab. La
+désinstallation et JFrog Xray restent à tester. [Ce qui a été testé](#ce-qui-a-été-testé) détaille chaque étape.
 
 Pour les autres modes d'installation (téléchargement depuis GitHub, build par vos soins, Harbor), voir
 [INSTALL.fr.md](INSTALL.fr.md). English version: [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md).
@@ -124,15 +125,23 @@ VCF Operations n'installe un pack sans cette option que s'il est signé par Broa
 pack, un administrateur active « Allow unsigned PAK installation » dans la console d'administration, installe, puis
 désactive l'option.
 
+Les scripts changent cette option par CaSA. CaSA (Cluster and Slice Administration) est l'API d'administration des
+nœuds de VCF Operations, à l'adresse `https://<VCF Operations>/casa`. La console d'administration
+(`https://<VCF Operations>/admin`) s'appuie sur elle : état du cluster, mises à niveau, installation des packs, et
+réglages comme « Allow unsigned PAK installation ». Elle accepte le compte local `admin` en authentification
+basique, et chaque appliance la documente à `https://<VCF Operations>/casa/api-guide.html`. L'API suite (`/suite-api`) est l'autre API de VCF Operations, celle
+des objets, des adaptateurs et des alertes.
+
 - **Pourquoi il n'y a pas de signature Broadcom.** Il s'agit d'un pack communautaire sous licence MIT, publié sur
   GitHub. Ce n'est pas un produit Broadcom : Broadcom ne le signe pas, et aucun tiers ne peut obtenir cette
   signature.
 - **Combien de temps l'option reste activée.** Le temps du téléversement et de l'installation seulement.
-  `install/upi.sh enableUPI` l'active juste avant l'installation, et `install/install_unsigned.sh` la désactive
-  quelle que soit l'issue de l'installation : succès, échec, Ctrl-C ou terminal perdu. Le script réessaie pendant
-  dix minutes au plus tant que l'installation est encore en cours, et se termine avec un code différent de 0 si
-  l'option est toujours activée. L'option s'applique à toute l'instance : l'administrateur vérifie donc à la fin
-  que la console d'administration l'affiche désactivée.
+  `install/install_unsigned.sh` l'active par l'API CaSA de VCF Operations juste avant le téléversement, et la
+  désactive quelle que soit l'issue de l'installation (succès, échec, Ctrl-C), en relisant l'état à chaque fois ; il
+  se termine avec un code différent de 0 si l'option pourrait être encore activée. Le téléversement est fait par
+  l'administrateur dans l'interface : l'API de téléversement de CaSA refuse un pack non signé même avec l'option
+  activée (VCF Operations 9.1.2). L'option s'applique à toute l'instance : l'administrateur vérifie donc à la fin que
+  la console d'administration l'affiche désactivée.
 - **Ce qui remplace la signature Broadcom.** Trois vérifications, toutes faites par l'organisation :
   1. Étape 4 : `cosign` vérifie les signatures de l'image du pack et de l'image de l'adaptateur. Elles doivent
      nommer ce dépôt, son workflow de publication et le tag de la version, et figurer dans le journal de
@@ -530,8 +539,7 @@ export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy de l'étape 6
 export FEDMP_RELEASE=<version, ex. 1.13.7>                            # facultatif : refuse les signatures des autres versions
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
-install/upi.sh enableUPI
-install/install_unsigned.sh NSXFederation_${V}_site.pak               # vérifie à nouveau, installe, désactive l'option
+install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, téléversement dans l'interface, désactive, redémarre
 ```
 
 Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, rien n'est vérifié : le pack réécrit n'a pas de
@@ -546,17 +554,19 @@ récupère le nouveau tag sur Docker Hub la première fois qu'il lui est demand�
 ## Revenir à la version précédente
 
 Un retour arrière réinstalle le pack précédent par-dessus le pack actuel. Il a été testé le 2026-11-27 de `v1.13.5`
-vers `v1.13.3`, deux versions avec la même version de pack ; un retour vers une version de pack inférieure n'a pas
-été testé. Il a besoin de trois éléments de la version précédente : ses images encore présentes dans
+vers `v1.13.3`, deux versions avec la même version de pack, puis le 2026-11-28 vers une version de pack inférieure,
+de 1.14.0 (sous la forme de la bêta de lab `1.14.0-beta.1`) vers `v1.13.7` (pack 1.13.0), depuis le registre du lab.
+Il a besoin de trois éléments de la version précédente : ses images encore présentes dans
 `vcfops-approved` (raison pour laquelle [Mise à niveau](#mise-à-niveau-vers-une-nouvelle-version) demande de les
 garder), son pack `_site`, et le SHA-256 enregistré de ce pack.
 
 1. Vérifier que l'image précédente de l'adaptateur est toujours là, par le digest que son pack désigne :
    `skopeo inspect docker://$ART/$APPROVED/nsxfederation@<previous AD_DIGEST>`.
-2. Installer le pack `_site` précédent comme à l'étape 9, avec son propre `FEDMP_PAK_SHA256`. L'installation par
-   script téléverse avec « install even if already installed », l'option qui permet à VCF Operations d'installer
-   un pack qui n'est pas plus récent que le pack installé ; à la main, cocher cette case. Le test a réinstallé la
-   même version de pack ; une version inférieure n'a pas été testée.
+2. Installer le pack `_site` précédent comme à l'étape 9, avec son propre `FEDMP_PAK_SHA256`. Au téléversement
+   dans l'interface, cocher « Install the PAK file even if it is already installed », l'option qui permet à VCF
+   Operations d'installer un pack qui n'est pas plus récent que le pack installé. Une même version de pack et une
+   version inférieure ont été testées ainsi. VCF Operations indique la version précédente quelques minutes avant la
+   fin de l'installation ; `install_unsigned.sh` attend cette fin (HTTP 412) avant de désactiver le réglage.
 3. `install_unsigned.sh` supprime ensuite les définitions d'alertes, de symptômes et de recommandations que le pack
    précédent ne livre pas, celles que la version plus récente a ajoutées. Les objets et leur historique restent.
 4. Arrêter puis démarrer le compte, et vérifier qu'il atteint « Collecting » (INSTALL.fr.md, étape 8).
@@ -674,9 +684,18 @@ skopeo) :
   identifiant, installation du pack `_site`, et compte en collecte depuis `vcfops-approved` avec des métriques sur
   chaque objet.
 
+Le 2026-11-28, avec VCF Operations 9.1.2.0, NSX 9.1.1 et le registre du lab (pas Artifactory) :
+
+- La version 1.14.0, construite comme bêta de lab `1.14.0-beta.1`, installée par-dessus `v1.13.7` avec
+  `install_unsigned.sh` et le téléversement dans l'interface : mêmes objets, aucun doublon, et compte en collecte
+  après le redémarrage que fait le script.
+- Retour arrière de celle-ci vers `v1.13.7`, une version de pack inférieure (1.13.0), de la même façon : installé,
+  réglage désactivé une fois l'installation terminée, compte redémarré et en collecte. Le détail est dans
+  [BETA-LAB.md](BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912) (en anglais).
+
 Pas encore testé :
 
-- La désinstallation, et un retour arrière vers une version de pack inférieure.
+- La désinstallation.
 - Un identifiant de registre enregistré sur le proxy cloud pour l'utilisateur du collecteur.
 - JFrog Xray, l'API de promotion d'Artifactory Pro et la méthode d'accès Subdomain.
 - La promotion avec Docker seul ([Docker seul](#docker-seul)) sur un Docker Engine antérieur à la version 29 ou

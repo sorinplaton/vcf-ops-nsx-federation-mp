@@ -280,6 +280,15 @@ class NsxClient:
                 return True
         return False
 
+    def forget(self, path: str) -> Optional[str]:
+        """Forget the failure of `path` in this cycle, for a call whose data another call has given (a fallback):
+        the data is known, so it is not a gap. Returns the reason the call failed, or None if it did not fail."""
+        with self._lock:
+            reason = self.failed.pop(path, None)
+            if reason is not None:
+                self.errors = max(0, self.errors - 1)
+        return reason
+
     def ok(self, path: str) -> bool:
         """False if an optional call to `path` failed in this cycle: its data is unknown, not empty."""
         return path not in self.failed

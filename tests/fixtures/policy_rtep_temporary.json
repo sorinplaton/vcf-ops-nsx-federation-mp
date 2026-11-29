@@ -1,0 +1,638 @@
+{
+ "192.0.2.2": {
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795103420642,
+   "neighbor_status": [
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.15",
+     "time_since_established": 5000
+    },
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.15",
+     "time_since_established": 5000
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795103420688,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 26737337,
+      "total_packets": 352055
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 13543328,
+        "total_packets": 178675
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 21451921,
+        "total_packets": 179101
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 13194009,
+        "total_packets": 173380
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 20585653,
+        "total_packets": 171224
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 42037574,
+      "total_packets": 350325
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795103420642,
+   "neighbor_status": [
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.14",
+     "time_since_established": 5000
+    },
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.14",
+     "time_since_established": 5000
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795103420802,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 41,
+      "total_bytes": 27857391,
+      "total_packets": 368676
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 41,
+        "total_bytes": 14111345,
+        "total_packets": 186934
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 22276588,
+        "total_packets": 186395
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 13746046,
+        "total_packets": 181742
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 21653069,
+        "total_packets": 180925
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 43929657,
+      "total_packets": 367320
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes?page_size=500": {
+   "result_count": 2,
+   "results": [
+    {
+     "_protection": "NOT_PROTECTED",
+     "_revision": 0,
+     "_system_owned": false,
+     "display_name": "edge-wld01-02a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/47ee7a1e-e214-13e8-3cbc-73ab9ed92e23",
+     "edge_transport_node_uuid": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23",
+     "id": "0",
+     "member_index": 0,
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0",
+     "relative_path": "0",
+     "resource_type": "PolicyEdgeNode"
+    },
+    {
+     "_protection": "NOT_PROTECTED",
+     "_revision": 0,
+     "_system_owned": false,
+     "display_name": "edge-wld01-01a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/0c93aefb-3c4d-45cd-4e06-3a368184f76a",
+     "edge_transport_node_uuid": "0c93aefb-3c4d-45cd-4e06-3a368184f76a",
+     "id": "1",
+     "member_index": 1,
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1",
+     "relative_path": "1",
+     "resource_type": "PolicyEdgeNode"
+    }
+   ],
+   "sort_ascending": true,
+   "sort_by": "display_name"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/remote-tep-connectivity/status": {
+   "edge_cluster_name": "fed-ec-a",
+   "last_update_timestamp": 1795103420642,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.15"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.15"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.14"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.14"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    }
+   ],
+   "overall_status": "UP"
+  }
+ },
+ "192.0.2.4": {
+  "/global-manager/api/v1/observability/flow-details": {
+   "errors": [],
+   "flow_info": [
+    {
+     "cross_site_flow_info": {
+      "from_site_id": null,
+      "from_site_path": "/global-infra/global-managers/gm-site-a",
+      "latency_measured_ts": 1795103409409,
+      "latency_millis": 40,
+      "status": "GOOD",
+      "to_site_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+      "to_site_path": "/global-infra/sites/site-a-wld01"
+     },
+     "flow_type": "GM_TO_LM",
+     "id": "gm_to_lm-site-a-wld01",
+     "queue_infos": [
+      {
+       "current_size": 100,
+       "max_size": 1000,
+       "name": "gm2lm.transmitter.delta",
+       "namespace": "ar-queues"
+      },
+      {
+       "current_size": 200,
+       "max_size": 1000,
+       "name": "gm2lm.receiver.delta",
+       "namespace": "ar-queues"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+      "from_site_path": "/global-infra/sites/site-a-wld01",
+      "latency_measured_ts": 1795103409409,
+      "latency_millis": 42,
+      "status": "GOOD",
+      "to_site_id": null,
+      "to_site_path": "/global-infra/global-managers/gm-site-a"
+     },
+     "flow_type": "LM_TO_GM",
+     "id": "lm_to_gm-site-a-wld01",
+     "queue_infos": [
+      {
+       "current_size": 100,
+       "max_size": 1000,
+       "name": "lm2gm.transmitter.delta",
+       "namespace": "ar-queues"
+      },
+      {
+       "current_size": 200,
+       "max_size": 1000,
+       "name": "lm2gm.receiver.delta",
+       "namespace": "ar-queues"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": null,
+      "from_site_path": "/global-infra/global-managers/gm-site-a",
+      "latency_measured_ts": 1795103409409,
+      "latency_millis": 50,
+      "status": "GOOD",
+      "to_site_id": "50adcaea-7448-8f66-da51-251459b09927",
+      "to_site_path": "/global-infra/sites/site-a-wld03"
+     },
+     "flow_type": "GM_TO_LM",
+     "id": "gm_to_lm-site-a-wld03",
+     "queue_infos": [
+      {
+       "current_size": 100,
+       "max_size": 1000,
+       "name": "gm2lm.transmitter.delta",
+       "namespace": "ar-queues"
+      },
+      {
+       "current_size": 200,
+       "max_size": 1000,
+       "name": "gm2lm.receiver.delta",
+       "namespace": "ar-queues"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "50adcaea-7448-8f66-da51-251459b09927",
+      "from_site_path": "/global-infra/sites/site-a-wld03",
+      "latency_measured_ts": 1795103409409,
+      "latency_millis": 52,
+      "status": "GOOD",
+      "to_site_id": null,
+      "to_site_path": "/global-infra/global-managers/gm-site-a"
+     },
+     "flow_type": "LM_TO_GM",
+     "id": "lm_to_gm-site-a-wld03",
+     "queue_infos": [
+      {
+       "current_size": 100,
+       "max_size": 1000,
+       "name": "lm2gm.transmitter.delta",
+       "namespace": "ar-queues"
+      },
+      {
+       "current_size": 200,
+       "max_size": 1000,
+       "name": "lm2gm.receiver.delta",
+       "namespace": "ar-queues"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "192.0.2.6": {
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795103423057,
+   "neighbor_status": [
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.16",
+     "time_since_established": 5000
+    },
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.16",
+     "time_since_established": 5000
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795103423270,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 34,
+      "total_bytes": 27127354,
+      "total_packets": 357624
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 33,
+        "total_bytes": 14075340,
+        "total_packets": 186397
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 22337287,
+        "total_packets": 186941
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 13052014,
+        "total_packets": 171227
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 20823336,
+        "total_packets": 173385
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 43160623,
+      "total_packets": 360326
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795103423057,
+   "neighbor_status": [
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.17",
+     "time_since_established": 5000
+    },
+    {
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "messages_received": 1000,
+     "messages_sent": 1000,
+     "neighbor_address": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.17",
+     "time_since_established": 5000
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795103423499,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 7,
+      "total_bytes": 27264412,
+      "total_packets": 360034
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 6,
+        "total_bytes": 13692652,
+        "total_packets": 180929
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 21743650,
+        "total_packets": 181750
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 13571760,
+        "total_packets": 179105
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 21405965,
+        "total_packets": 178683
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 43149615,
+      "total_packets": 360433
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes?page_size=500": {
+   "result_count": 2,
+   "results": [
+    {
+     "_protection": "NOT_PROTECTED",
+     "_revision": 0,
+     "_system_owned": false,
+     "display_name": "edge-shared-01a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/9ef468d8-416e-e3d0-6421-7caf10983154",
+     "edge_transport_node_uuid": "9ef468d8-416e-e3d0-6421-7caf10983154",
+     "id": "0",
+     "member_index": 0,
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0",
+     "relative_path": "0",
+     "resource_type": "PolicyEdgeNode"
+    },
+    {
+     "_protection": "NOT_PROTECTED",
+     "_revision": 0,
+     "_system_owned": false,
+     "display_name": "edge-shared-02a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/acecccf4-0920-e63d-7543-33bad9937189",
+     "edge_transport_node_uuid": "acecccf4-0920-e63d-7543-33bad9937189",
+     "id": "1",
+     "member_index": 1,
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1",
+     "relative_path": "1",
+     "resource_type": "PolicyEdgeNode"
+    }
+   ],
+   "sort_ascending": true,
+   "sort_by": "display_name"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/remote-tep-connectivity/status": {
+   "edge_cluster_name": "fed-ec-b",
+   "last_update_timestamp": 1795103423057,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.16"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.16"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.17"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.17"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    }
+   ],
+   "overall_status": "UP"
+  }
+ },
+ "_about": "TEMPORARY test data, not a recording. Built from the example responses of the NSX 9.1.0 API reference (Federation: Edge Transport Node (Remote Tep); Policy Edge Cluster Remote TEP Connectivity status; PolicyEdgeNodeListResult; FlowInfo of observability/flow-details), with the values of the Manager API answers of tests/fixtures/federation.json and the site paths and IDs of the lab. Replace it with real recordings from the lab: docs/BETA-LAB.md, step 2 (tools/record_fixture.py)."
+}

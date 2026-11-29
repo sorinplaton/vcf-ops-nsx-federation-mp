@@ -22,6 +22,11 @@ GI = "/global-manager/api/v1/global-infra"  # policy tree on a Global Manager
 LGI = "/policy/api/v1/global-infra"  # the same tree as received by a Local Manager
 # what the Location Manager page of the Global Manager reads: per flow, the latency NSX measured and the sync queues
 FLOWS = "/global-manager/api/v1/observability/flow-details"
+# Policy API of a Local Manager for its own edge clusters (NSX 9.1 API reference, "Federation: Edge Transport Node
+# (Remote Tep)" and "Policy Edge Cluster Remote TEP Connectivity status"). The inter-site status, BGP summary and
+# tunnel statistics are read here first, and from the Manager API (/api/v1/...) when this API is not there.
+LEP = "/policy/api/v1/infra/sites/default/enforcement-points/default"
+RTEP_API_TTL = 30 * 60  # seconds: how long a Local Manager without the Policy RTEP API is asked only the Manager API
 INVENTORY_TTL = 30 * 60  # seconds: inventory tier
 GM_RESERVED_CALLS = 20  # calls of the budget kept for the health of the Global Manager itself
 REALIZATION_EVERY_CYCLE = 200  # up to this many stretched objects, the realization of each is read in every cycle
@@ -213,7 +218,9 @@ MODEL: Dict[str, Tuple[str, List[Tuple[str, str]], List[Tuple[str, str]]]] = {
         ("release_newer_than_gm", "NSX release newer than the Global Manager"),
         ("upgrade_status", "Upgrade status"), ("upgrade_target_version", "Upgrade target version"),
         ("alarm_alerts_by", "Federation alarm alerts raised by"),
-        ("replication_state", "Replication flows"), ("onboarding_status", "Onboarding status"),
+        ("replication_state", "Replication flows"), ("replication_source", "Replication data source"),
+        ("rtep_api", "API of the inter-site (RTEP) data"),
+        ("onboarding_status", "Onboarding status"),
         ("site_path", "Site path"), ("lm_thumbprint", "Local Manager certificate thumbprint (from the Global Manager)"),
         ("clock_offset_to_gm", "Clock offset to the active Global Manager"),
         ("ntp_servers", "NTP servers"), ("ntp_service", "NTP service"),
@@ -676,27 +683,42 @@ def drop_pct(prev: Dict[str, float], cur: Dict[str, float], dropped: str, packet
     return round(100.0 * d_drop / d_pkt, 2)
 
 
-def flow_summary(doc: Dict[str, Any]) -> Dict[str, Dict[str, Optional[float]]]:
-    """Per location path: the highest latency NSX measured on the flows between the Global Manager and the location,
-    and how full the fullest sync queue of these flows is, in %. Only the flows between a Global Manager and a location
-    count, and a negative latency is read as no measurement."""
+# status of a federation flow (CrossSiteFlowInfo.status, NSX 9.1 API reference) that counts as a flow in error. GOOD is
+# healthy; RECOVERY, NOT_READY and UNKNOWN are transitional or unknown and do not raise the alert on their own.
+FLOW_BAD = ("DISCONNECTED", "ERROR")
+
+
+def flow_summary(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Per location path, from GET .../observability/flow-details: the highest latency NSX measured on the flows between
+    the Global Manager and the location, how full the fullest sync queue of these flows is (in %), the type and
+    status of each of these flows, and when the Global Manager last measured the location (the newest
+    latency_measured_ts, epoch ms). Only the flows between a Global Manager and a location count, and a negative latency
+    is read as no measurement. The schema names the lists flow_info and queue_infos; the example of the NSX 9.1 API
+    reference names them monitoring_info and queue_info, so both spellings are read."""
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-    seen: Dict[str, Dict[str, List[float]]] = {}
-    for f in doc.get("flow_info") or []:
+    seen: Dict[str, Dict[str, List[Any]]] = {}
+    for f in doc.get("flow_info") or doc.get("monitoring_info") or []:
         c = f.get("cross_site_flow_info") or {}
-        if str(f.get("flow_type") or "GM_TO_LM").upper() not in ("GM_TO_LM", "LM_TO_GM"):
+        flow_type = str(f.get("flow_type") or "GM_TO_LM").upper()
+        if flow_type not in ("GM_TO_LM", "LM_TO_GM"):
             continue  # between Global Managers, or between locations: not a round-trip time to the Global Manager
         for path in (c.get("from_site_path"), c.get("to_site_path")):
             if not str(path or "").startswith("/global-infra/sites/"):
                 continue
-            e = seen.setdefault(path, {"rtt": [], "queue": []})
+            e = seen.setdefault(path, {"rtt": [], "queue": [], "flows": [], "measured": []})
+            e["flows"].append((flow_type, str(c.get("status") or "UNKNOWN").upper()))
+            if num(c.get("latency_measured_ts")) and c["latency_measured_ts"] > 0:
+                ts = float(c["latency_measured_ts"])
+                e["measured"].append(ts * 1000 if ts < 1e11 else ts)  # seconds or milliseconds
             if num(c.get("latency_millis")) and c["latency_millis"] >= 0:
                 e["rtt"].append(float(c["latency_millis"]))
-            for q in f.get("queue_infos") or []:
+            for q in f.get("queue_infos") or f.get("queue_info") or []:
                 if num(q.get("current_size")) and num(q.get("max_size")) and q["max_size"] > 0 and q["current_size"] >= 0:
                     e["queue"].append(100.0 * q["current_size"] / q["max_size"])
     return {p: {"rtt_ms": max(e["rtt"]) if e["rtt"] else None,
-                "queue_pct": round(max(e["queue"]), 2) if e["queue"] else None} for p, e in seen.items()}
+                "queue_pct": round(max(e["queue"]), 2) if e["queue"] else None,
+                "flows": e["flows"], "measured_ms": max(e["measured"]) if e["measured"] else None}
+            for p, e in seen.items()}
 
 
 def rtt_pct(rtt: Optional[float], maximum: Any) -> Optional[float]:
@@ -1713,8 +1735,9 @@ class Collector:
         doc = {"locations": locations,
                "global_managers": [{"id": g.get("id"), "mode": g.get("mode")} for g in gms]}
 
-        # latency and sync queues of every flow, one call for all the locations. An NSX without this API answers
-        # 404: the round-trip time then comes from the replication status, as before.
+        # state, latency and sync queues of every flow, one call for all the locations. A location that the flow
+        # details do not cover (an NSX without this API answers 404, or the call failed) is read from the replication
+        # status of the location instead, as in 1.13.
         flow_doc = client.try_get(FLOWS, default={}) or {}
         flows = {} if client.absent(FLOWS) or not client.ok(FLOWS) else flow_summary(flow_doc)
 
@@ -2024,7 +2047,33 @@ class Collector:
 
     def replication(self, client: NsxClient, lo: Object, loc: Dict[str, Any], flow: Optional[Dict[str, Any]] = None) -> None:
         """What the Location Manager page of NSX shows for a location: the state of each replication flow, the
-        round-trip time when NSX reports one, when the location was last seen, and the onboarding status."""
+        round-trip time, and the onboarding status. Source: the flow details of the Global Manager (public API), with
+        the connection state of GET /api/v1/sites/status; a location they do not cover falls back to the replication
+        status call, which is not in the public NSX API reference."""
+        if flow and flow.get("flows"):
+            states = flow["flows"]
+            bad = [f for f in states if f[1] in FLOW_BAD]
+            if loc.get("gm_connection_up") is False:  # /api/v1/sites/status: no connection, so no flow replicates
+                bad = list(states)
+            self.metrics(lo, {
+                "replication_flows": len(states), "replication_flows_unhealthy": len(bad),
+                "gm_rtt_ms": flow.get("rtt_ms"), "gm_rtt_pct_of_max": rtt_pct(flow.get("rtt_ms"), loc.get("maximum_rtt")),
+                "sync_queue_used_pct": flow.get("queue_pct"),
+                # the last time the Global Manager measured the location, the "last seen" of the flow details
+                "gm_last_seen_minutes": round(max(0.0, time.time() * 1000 - flow["measured_ms"]) / 60000.0, 1)
+                if flow.get("measured_ms") else None})
+            self.props(lo, {"replication_state": "; ".join(f"{t}: {st}" for t, st in states),
+                            "replication_source": "flow details"})
+        else:
+            self.replication_status(client, lo, loc, flow)
+        onboarding = self.cache.cached(f"onboarding:{loc['policy_id']}", INVENTORY_TTL, lambda: client.try_get(
+            f"{GI}/sites/{loc['policy_id']}/onboarding/status"))
+        if onboarding:
+            self.props(lo, {"onboarding_status": onboarding.get("status")})
+
+    def replication_status(self, client: NsxClient, lo: Object, loc: Dict[str, Any], flow: Optional[Dict[str, Any]] = None) -> None:
+        """Fallback of replication(): the replication status of the location (not in the public NSX API reference),
+        with the state of each flow, the round-trip time when NSX reports one, and when the location was last seen."""
         path = f"/api/v1/federation/replication/gm/sites/{loc['site_id']}/status"
         rep = client.try_get(path, default={}) or {}
         if client.ok(path):
@@ -2040,15 +2089,11 @@ class Collector:
                 "replication_flows": len(flows), "replication_flows_unhealthy": len(bad),
                 "gm_rtt_ms": rtt, "gm_rtt_pct_of_max": rtt_pct(rtt, loc.get("maximum_rtt")),
                 "gm_last_seen_minutes": round(max(0.0, time.time() * 1000 - float(seen)) / 60000.0, 1) if seen else None})
-            self.props(lo, {"replication_state": "; ".join(
+            self.props(lo, {"replication_source": "replication status", "replication_state": "; ".join(
                 f"{str(f.get('flow_id', '?')).split('.')[-1]}: {f.get('replication_state')}" for f in flows) or "no flow reported"})
         if flow:  # from the flow details, which do not depend on the status call above
             self.metrics(lo, {"gm_rtt_ms": flow.get("rtt_ms"), "gm_rtt_pct_of_max": rtt_pct(flow.get("rtt_ms"), loc.get("maximum_rtt")),
                               "sync_queue_used_pct": flow.get("queue_pct")})
-        onboarding = self.cache.cached(f"onboarding:{loc['policy_id']}", INVENTORY_TTL, lambda: client.try_get(
-            f"{GI}/sites/{loc['policy_id']}/onboarding/status"))
-        if onboarding:
-            self.props(lo, {"onboarding_status": onboarding.get("status")})
 
     def upgrade_state(self, client: NsxClient) -> Dict[str, Any]:
         """Upgrade summary of a manager, read every 30 minutes. Empty when the call fails."""
@@ -2251,16 +2296,18 @@ class Collector:
         sr_records: List[Dict[str, Any]] = []
         answered: Set[str] = set()
         status_known = True
+        rtep_api: Dict[str, Any] = {"policy": 0, "manager": 0, "why": set()}  # which API answered the inter-site calls
         for ec in inv["edge_clusters"]:
             eo = self.obj("edge_cluster", f"{ec['name']} ({name})", f"ec:{ec['id']}")
             self.at(eo, loc["path"])
             eo.add_parent(lo)
             if link and lm_cluster_id:
                 eo.add_child(self.nsx_object("EdgeCluster", ec["name"], ec["id"], lm_cluster_id))
-            status = client.try_get(f"/api/v1/edge-clusters/{ec['id']}/inter-site/status", default={}) or {}
-            if not client.ok(f"/api/v1/edge-clusters/{ec['id']}/inter-site/status"):
+            status, status_ok, ec_api = self.rtep_cluster_status(client, ec, rtep_api)
+            if not status_ok:
                 bgp_known = False  # no answer: the sessions of this cluster are unknown, not zero
                 continue
+            policy_node = status.get("_policy_node") or {}  # transport node ID -> Policy edge node ID
             members = status.get("member_status") or []
             ec_total = sum(int(m.get("total_bgp_sessions") or 0) for m in members)
             ec_up = sum(int(m.get("established_bgp_sessions") or 0) for m in members)
@@ -2288,18 +2335,25 @@ class Collector:
                 # the per-node summary carries the connection drop counter of each inter-site session, which the
                 # cluster status above does not; a node without inter-site BGP answers 404, which is not a gap
                 bgp_drops: Dict[Tuple[Any, Any], Any] = {}
+                pn = policy_node.get(tn_id) if ec_api == "policy" else None
+                node_base = (f"{LEP}/edge-clusters/{ec.get('policy_id') or ec['id']}/edge-nodes/{pn}/remote-tep-connectivity"
+                             if pn else None)
                 if bgp_state:  # a node with no inter-site session has no tunnel to carry the counter: no call
-                    summary_path = f"/api/v1/transport-nodes/{tn_id}/inter-site/bgp/summary"
-                    summary = client.try_get(summary_path, default={}) or {}
-                    if not client.absent(summary_path) and client.ok(summary_path):
+                    summary, summary_ok = self.rtep_node_get(
+                        client, node_base and node_base + "/bgp/summary", f"/api/v1/transport-nodes/{tn_id}/inter-site/bgp/summary",
+                        rtep_api, absent_is_answer=True)
+                    if summary_ok:
                         bgp_drops = {(n.get("source_address"), n.get("neighbor_address")): n.get("connection_drop_count")
                                      for n in summary.get("neighbor_status") or []}
-                stats = client.try_get(f"/api/v1/transport-nodes/{tn_id}/inter-site/statistics", default={}) or {}
-                stats_ok = client.ok(f"/api/v1/transport-nodes/{tn_id}/inter-site/statistics")
+                stats, stats_ok = self.rtep_node_get(
+                    client, node_base and node_base + "/tunnels/statistics", f"/api/v1/transport-nodes/{tn_id}/inter-site/statistics",
+                    rtep_api)
                 tunnels = 0
                 seen = set()
                 for per_site in stats.get("stats_per_site") or []:
-                    remote = (per_site.get("remote_site") or {}).get("target_display_name") or "?"
+                    remote = ((per_site.get("remote_site") or {}).get("target_display_name")  # Manager API
+                              or self.location_names.get(per_site.get("remote_site_path"))  # Policy API: a site path
+                              or tail(per_site.get("remote_site_path")) or "?")
                     for t in per_site.get("stats_per_tunnel") or []:
                         src, dst = t.get("tunnel_source_address"), t.get("tunnel_destination_address")
                         seen.add((src, dst))
@@ -2328,6 +2382,8 @@ class Collector:
                 if up < total and not site_down:
                     self.event(no, f"Edge node {tn_name} at {name}: {total - up} of {total} inter-site BGP sessions are not established",
                                Criticality.IMMEDIATE, "intersite_bgp_down")
+        if inv["edge_clusters"]:
+            self.props(lo, {"rtep_api": rtep_api_text(rtep_api)})
         if bgp_known:
             self.metrics(lo, {"intersite_bgp_total": bgp_total, "intersite_bgp_established": bgp_up})
         self.edge_seen[loc["path"]] = (edges, bgp_known and client.ok("/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters"))
@@ -2460,8 +2516,80 @@ class Collector:
         })
         self.props(to, {"local_rtep": src, "remote_rtep": dst, "remote_location": remote, "bgp_state": bgp_state})
 
+    # -- inter-site (RTEP) data: Policy API first, Manager API as the fallback
+    def policy_edge_nodes(self, client: NsxClient, ec: Dict[str, Any]) -> Optional[Dict[str, str]]:
+        """Policy edge node ID -> transport node ID of the members of an edge cluster, read with the inventory. None:
+        not known in this cycle."""
+        path = f"{LEP}/edge-clusters/{ec.get('policy_id') or ec['id']}/edge-nodes"
+
+        def load() -> Optional[Dict[str, str]]:
+            nodes = client.try_list(path)
+            if not client.ok(path):
+                return None
+            return {str(n.get("id")): n.get("edge_transport_node_uuid") for n in nodes
+                    if n.get("id") is not None and n.get("edge_transport_node_uuid")}
+        return self.cache.cached(f"policy_edge_nodes:{client.host}:{ec['id']}", INVENTORY_TTL, load)
+
+    def rtep_cluster_status(self, client: NsxClient, ec: Dict[str, Any],
+                            used: Dict[str, Any]) -> Tuple[Dict[str, Any], bool, str]:
+        """(inter-site status of the edge cluster in the shape of the Manager API, answered, "policy" or "manager").
+        A 404 from the Policy call means this Local Manager does not have that API: it is then asked only the Manager
+        API for RTEP_API_TTL seconds. Any other failure of the Policy call, or members that cannot be matched to their
+        transport nodes, falls back to the Manager call in the same cycle; when that one answers, the data is known
+        and the failed Policy call is not counted as a data gap."""
+        manager_path = f"/api/v1/edge-clusters/{ec['id']}/inter-site/status"
+        mode_key = f"rtep_api:{client.host}"
+        policy_paths: List[str] = []
+        if self.cache.get(mode_key, RTEP_API_TTL) == "manager":
+            used["why"].add("the Policy API is not on this Local Manager")
+        else:
+            policy_path = f"{LEP}/edge-clusters/{ec.get('policy_id') or ec['id']}/remote-tep-connectivity/status"
+            doc = client.try_get(policy_path, default={}) or {}
+            if client.ok(policy_path):
+                nodes = self.policy_edge_nodes(client, ec)
+                converted = policy_cluster_status(doc, nodes) if nodes is not None else None
+                if converted is not None:
+                    used["policy"] += 1
+                    return converted, True, "policy"
+                used["why"].add("Policy edge nodes not matched to transport nodes")
+                policy_paths.append(f"{LEP}/edge-clusters/{ec.get('policy_id') or ec['id']}/edge-nodes")
+            elif client.absent(policy_path):
+                self.cache.put(mode_key, "manager")
+                used["why"].add("the Policy API is not on this Local Manager")
+            else:
+                used["why"].add(f"Policy call failed: {client.failed.get(policy_path)}")
+                policy_paths.append(policy_path)
+        doc = client.try_get(manager_path, default={}) or {}
+        ok = client.ok(manager_path)
+        if ok:
+            for p in policy_paths:
+                client.forget(p)
+        used["manager"] += 1
+        return doc, ok, "manager"
+
+    def rtep_node_get(self, client: NsxClient, policy_path: Optional[str], manager_path: str, used: Dict[str, Any],
+                      absent_is_answer: bool = False) -> Tuple[Dict[str, Any], bool]:
+        """(answer, answered) of a per-node inter-site call: the Policy path when the cluster came from the Policy API,
+        then the Manager path. absent_is_answer: a 404 of the Manager path means "nothing there" (a node without
+        inter-site BGP), not a failed call."""
+        if policy_path:
+            doc = client.try_get(policy_path, default={}) or {}
+            if client.ok(policy_path):
+                used["policy"] += 1
+                return doc, True
+            used["why"].add("no Policy answer for an edge node (404)" if client.absent(policy_path)
+                            else f"Policy call failed: {client.failed.get(policy_path)}")
+        doc = client.try_get(manager_path, default={}) or {}
+        absent = absent_is_answer and client.absent(manager_path)
+        ok = client.ok(manager_path) and not absent
+        if policy_path and (ok or absent):
+            client.forget(policy_path)
+        used["manager"] += 1
+        return doc, ok
+
     def load_lm_inventory(self, client: NsxClient) -> Dict[str, Any]:
-        clusters = [{"id": c.get("nsx_id") or c.get("id"), "name": c.get("display_name"), "rtep_ips": c.get("rtep_ips") or [],
+        clusters = [{"id": c.get("nsx_id") or c.get("id"), "policy_id": c.get("id"), "name": c.get("display_name"),
+                     "rtep_ips": c.get("rtep_ips") or [],
                      "inter_site_forwarding_enabled": c.get("inter_site_forwarding_enabled")}
                     for c in client.try_list("/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters")
                     if c.get("rtep_ips")]
@@ -2570,6 +2698,36 @@ class Collector:
 
 
 # ---- firewall rule review ---------------------------------------------------------------
+def policy_cluster_status(doc: Dict[str, Any], nodes: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    """The answer of GET .../edge-clusters/{id}/remote-tep-connectivity/status (Policy API) in the shape of GET
+    /api/v1/edge-clusters/{id}/inter-site/status (Manager API), where each member names its transport node. The
+    Policy API names a member by its Policy edge node path; `nodes` maps the last part of that path to the transport
+    node ID. None when a member cannot be matched: the caller then uses the Manager API, so object keys never change."""
+    members, back = [], {}
+    for m in doc.get("member_status") or []:
+        pn = tail(m.get("policy_edge_node_path"))
+        tn = nodes.get(pn)
+        if not tn:
+            return None
+        back[tn] = pn
+        members.append({"transport_node": {"target_id": tn, "target_type": "TransportNode"},
+                        "total_bgp_sessions": m.get("total_bgp_sessions"),
+                        "established_bgp_sessions": m.get("established_bgp_sessions"),
+                        "status": m.get("status"), "neighbor_status": m.get("neighbor_status") or []})
+    return {"overall_status": doc.get("overall_status"), "member_status": members, "_policy_node": back}
+
+
+def rtep_api_text(used: Dict[str, Any]) -> str:
+    """The rtep_api property of a location: which API answered its inter-site calls in this cycle, and why the
+    Manager API was used."""
+    why = "; ".join(sorted(used["why"]))
+    if used["manager"] == 0:
+        return "Policy API"
+    if used["policy"] == 0:
+        return "Manager API" + (f" ({why})" if why else "")
+    return f"Policy API, Manager API for {used['manager']} call(s)" + (f" ({why})" if why else "")
+
+
 def _is_any(v: Any) -> bool:
     return not v or list(v) == ["ANY"]
 
