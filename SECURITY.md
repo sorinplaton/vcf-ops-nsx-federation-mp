@@ -5,6 +5,11 @@
 Report a vulnerability through the repository's Security tab ("Report a vulnerability"), not in a public issue.
 Give the version of the pack, the versions of NSX and VCF Operations, and the steps to reproduce.
 
+This is a community project with one maintainer: reports are handled on a best-effort basis, with no guaranteed
+response time. A fix for a confirmed vulnerability of the adapter or its image is released in the latest release
+line only ([SUPPORT.md](SUPPORT.md)). An organisation that needs a guaranteed time can build the pack and
+its image itself from the source (Option B of [docs/INSTALL.md](docs/INSTALL.md)).
+
 ## What the pack can do
 
 - **NSX:** the adapter only sends GET requests (`pack/app/nsxclient.py`). A read-only account is enough; the
@@ -49,12 +54,20 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   attestation (`gh attestation verify`), and the adapter image a signed CycloneDX SBOM attestation
   (`cosign verify-attestation --type cyclonedx`), on `ghcr.io` and on Docker Hub. The release job verifies them
   before it creates the draft release, except the SBOM attestation of the Docker Hub copy.
-- **Scanning.** The release and pull-request builds scan the adapter image with Trivy and stop on a CRITICAL
-  vulnerability that has a fixed version. The full report is a release asset (`NSXFederation_<version>.trivy.txt`).
+- **Scanning.** The release and pull-request builds scan the adapter image with Trivy and stop on a HIGH or
+  CRITICAL vulnerability that has a fixed version (CRITICAL only up to 1.14.0). The full report is a release asset
+  (`NSXFederation_<version>.trivy.txt`). The SBOM of a release is read from the built image by the same tool, so it
+  lists the Python packages and the OS packages that ship. After a release, the workflow `scan-released` scans the
+  adapter image of the latest release every Monday and fails on a HIGH or CRITICAL vulnerability with a fix
+  published since; the fix is a new release. CodeQL analyses the Python code and the workflows on every pull
+  request and weekly (`codeql.yml`).
 - **Install-time check.** VCF Operations cannot read these signatures (KB 415279). `install/install_unsigned.sh`
   runs `install/verify_pak.sh` first: a released pack whose `.sigstore.json` is next to it must verify, or nothing
   is installed. A pack that names the release image (`sorinplaton/nsxfederation` on ghcr.io or Docker Hub) must
-  have a verified image signature even without its bundle, so removing the bundle does not skip the check.
+  have a verified image signature even without its bundle, so removing the bundle does not skip the check. A pack
+  that names any other registry and has no bundle (a rewritten pack, a build of your own, or a pack someone
+  repointed) is refused unless its checksum is given with `FEDMP_PAK_SHA256`, or the check is switched off on
+  purpose with `FEDMP_VERIFY=0`.
   `FEDMP_RELEASE=<version>` accepts only the signatures of that release, which refuses an older signed release.
 - **Scorecard.** OpenSSF Scorecard scores the repository weekly; the results are in the Security tab and on
   scorecard.dev.
