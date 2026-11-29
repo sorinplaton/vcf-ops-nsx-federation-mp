@@ -88,7 +88,7 @@ shows that the release still builds and that the adapter image has no HIGH or CR
 
 ### Transition: key signatures next to keyless ones
 
-Users of releases up to `v1.13.2` verify with `cosign.pub`. For releases up to and including `v1.14.0`, add the
+Users of releases up to `v1.13.2` verify with `cosign.pub`. For releases up to and including `v1.14.1`, add the
 key signatures to the draft, so that those users can keep their check while they move to the keyless one. From
 the next release on, skip this step, remove `cosign.pub` from the repository root with a `CHANGELOG.md` entry,
 and keep the key folder only as long as older releases need to be signed again. The private key stays on the

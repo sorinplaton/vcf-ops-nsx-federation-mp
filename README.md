@@ -4,7 +4,7 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-The pack version and the latest release are 1.14.0. The release number changes with every publication, and the
+The pack version and the latest release are 1.14.1. The release number changes with every publication, and the
 pack version changes only with the content of the pack, so the two can differ: releases 1.13.1 to 1.13.7 carry
 pack 1.13.0.
 
@@ -171,7 +171,7 @@ The pack can be installed in three ways:
 Releases are built by a GitHub workflow from a Git tag and signed keyless with Sigstore: the signature names this
 repository, the release workflow and the tag. Each release also carries SLSA build provenance and a signed SBOM of
 the adapter image. [SECURITY.md](SECURITY.md#supply-chain) describes the checks; `cosign.pub` only serves releases
-up to 1.14.0, during the move to keyless signatures.
+up to 1.14.1, during the move to keyless signatures.
 
 The pack is not signed by Broadcom, so VCF Operations 9 refuses it until "Allow unsigned PAK installation" is
 turned on (Broadcom KB 415279: in the admin console; also through CaSA, the cluster administration API of VCF
