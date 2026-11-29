@@ -1,0 +1,1852 @@
+{
+ "192.0.2.2": {
+  "/api/v1/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/inter-site/status": {
+   "edge_cluster_id": "a2225e06-d12a-4b5b-868d-f4805dd57139",
+   "edge_cluster_name": "fed-ec-a",
+   "last_update_timestamp": 1795875175469,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld03",
+        "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+       },
+       "source_address": "192.0.2.15"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld03",
+        "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+       },
+       "source_address": "192.0.2.15"
+      }
+     ],
+     "status": "UP",
+     "total_bgp_sessions": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23",
+      "target_type": "TransportNode"
+     }
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld03",
+        "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+       },
+       "source_address": "192.0.2.14"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld03",
+        "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+       },
+       "source_address": "192.0.2.14"
+      }
+     ],
+     "status": "UP",
+     "total_bgp_sessions": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a",
+      "target_type": "TransportNode"
+     }
+    }
+   ],
+   "overall_status": "UP"
+  },
+  "/api/v1/transport-nodes/0c93aefb-3c4d-45cd-4e06-3a368184f76a/inter-site/bgp/summary": {
+   "last_update_timestamp": 1795875180988,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 56853,
+     "lr_component_id": "ea087896-b27e-675e-abc0-5adecd942fe0",
+     "messages_received": 131,
+     "messages_sent": 668,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.16",
+     "neighbor_router_id": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "source_address": "192.0.2.14",
+     "time_since_established": 633,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-wld01-01a",
+      "target_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a"
+     }
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "lr_component_id": "ea087896-b27e-675e-abc0-5adecd942fe0",
+     "messages_received": 136,
+     "messages_sent": 676,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.17",
+     "neighbor_router_id": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_port": 59135,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "source_address": "192.0.2.14",
+     "time_since_established": 646,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-wld01-01a",
+      "target_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a"
+     }
+    }
+   ],
+   "transport_node_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a"
+  },
+  "/api/v1/transport-nodes/0c93aefb-3c4d-45cd-4e06-3a368184f76a/inter-site/statistics": {
+   "last_update_timestamp": 1795875181066,
+   "stats_per_site": [
+    {
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 2,
+      "total_bytes": 211143,
+      "total_packets": 2545
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 90231,
+        "total_packets": 1179
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 152713,
+        "total_packets": 1275
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 120912,
+        "total_packets": 1366
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 180839,
+        "total_packets": 1366
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 333552,
+      "total_packets": 2641
+     }
+    }
+   ],
+   "transport_node_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a"
+  },
+  "/api/v1/transport-nodes/47ee7a1e-e214-13e8-3cbc-73ab9ed92e23/inter-site/bgp/summary": {
+   "last_update_timestamp": 1795875182257,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 61752,
+     "lr_component_id": "66a00865-db23-6556-2ee1-55f33ff92a08",
+     "messages_received": 131,
+     "messages_sent": 688,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.16",
+     "neighbor_router_id": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "source_address": "192.0.2.15",
+     "time_since_established": 635,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-wld01-02a",
+      "target_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23"
+     }
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "lr_component_id": "66a00865-db23-6556-2ee1-55f33ff92a08",
+     "messages_received": 136,
+     "messages_sent": 690,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.17",
+     "neighbor_router_id": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_port": 59940,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "source_address": "192.0.2.15",
+     "time_since_established": 647,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-wld01-02a",
+      "target_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23"
+     }
+    }
+   ],
+   "transport_node_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23"
+  },
+  "/api/v1/transport-nodes/47ee7a1e-e214-13e8-3cbc-73ab9ed92e23/inter-site/statistics": {
+   "last_update_timestamp": 1795875182372,
+   "stats_per_site": [
+    {
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld03",
+      "target_id": "50adcaea-7448-8f66-da51-251459b09927"
+     },
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 1,
+      "total_bytes": 157775,
+      "total_packets": 2012
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 81592,
+        "total_packets": 1048
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 153057,
+        "total_packets": 1278
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 76183,
+        "total_packets": 964
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 143118,
+        "total_packets": 1186
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 296175,
+      "total_packets": 2464
+     }
+    }
+   ],
+   "transport_node_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795875181640,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 61752,
+     "messages_received": 131,
+     "messages_sent": 688,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.16",
+     "neighbor_router_id": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.15",
+     "time_since_established": 634,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "messages_received": 136,
+     "messages_sent": 690,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.17",
+     "neighbor_router_id": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_port": 59940,
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.15",
+     "time_since_established": 646,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795875181924,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 1,
+      "total_bytes": 157558,
+      "total_packets": 2009
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 81441,
+        "total_packets": 1046
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 152818,
+        "total_packets": 1276
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 76117,
+        "total_packets": 963
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.15",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 142989,
+        "total_packets": 1185
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 295807,
+      "total_packets": 2461
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795875178195,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 56853,
+     "messages_received": 131,
+     "messages_sent": 668,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.16",
+     "neighbor_router_id": "192.0.2.16",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.14",
+     "time_since_established": 630,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "messages_received": 135,
+     "messages_sent": 675,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.17",
+     "neighbor_router_id": "192.0.2.17",
+     "remote_as_number": "65000",
+     "remote_port": 59135,
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "source_address": "192.0.2.14",
+     "time_since_established": 643,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795875178313,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld03",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 2,
+      "total_bytes": 210586,
+      "total_packets": 2538
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 90061,
+        "total_packets": 1177
+       },
+       "tunnel_destination_address": "192.0.2.16",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 152235,
+        "total_packets": 1271
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 1,
+        "total_bytes": 120525,
+        "total_packets": 1361
+       },
+       "tunnel_destination_address": "192.0.2.17",
+       "tunnel_source_address": "192.0.2.14",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 180251,
+        "total_packets": 1361
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 332486,
+      "total_packets": 2632
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes?page_size=500": {
+   "result_count": 2,
+   "results": [
+    {
+     "_create_time": 1794963219789,
+     "_create_user": "admin",
+     "_last_modified_time": 1795009523868,
+     "_last_modified_user": "admin",
+     "_protection": "NOT_PROTECTED",
+     "_revision": 1,
+     "_system_owned": false,
+     "display_name": "edge-wld01-01a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/edge-wld01-01a",
+     "edge_transport_node_uuid": "0c93aefb-3c4d-45cd-4e06-3a368184f76a",
+     "id": "1",
+     "marked_for_delete": false,
+     "member_index": 1,
+     "nsx_id": "0c93aefb-3c4d-45cd-4e06-3a368184f76a",
+     "overridden": false,
+     "owner_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1",
+     "realization_id": "d2dd4c37-d993-6a38-0079-f0877ff93234",
+     "relative_path": "1",
+     "remote_path": "/orgs/default/projects/default/infra/sites/site-a-wld01/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1",
+     "resource_type": "PolicyEdgeNode",
+     "unique_id": "d2dd4c37-d993-6a38-0079-f0877ff93234"
+    },
+    {
+     "_create_time": 1794963219780,
+     "_create_user": "admin",
+     "_last_modified_time": 1795010937193,
+     "_last_modified_user": "admin",
+     "_protection": "NOT_PROTECTED",
+     "_revision": 2,
+     "_system_owned": false,
+     "display_name": "edge-wld01-02a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/edge-wld01-02a",
+     "edge_transport_node_uuid": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23",
+     "id": "0",
+     "marked_for_delete": false,
+     "member_index": 0,
+     "nsx_id": "47ee7a1e-e214-13e8-3cbc-73ab9ed92e23",
+     "overridden": false,
+     "owner_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0",
+     "realization_id": "1fa896e6-2456-a036-ab7e-15865bc554a2",
+     "relative_path": "0",
+     "remote_path": "/orgs/default/projects/default/infra/sites/site-a-wld01/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0",
+     "resource_type": "PolicyEdgeNode",
+     "unique_id": "1fa896e6-2456-a036-ab7e-15865bc554a2"
+    }
+   ],
+   "sort_ascending": true,
+   "sort_by": "display_name"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/remote-tep-connectivity/status": {
+   "edge_cluster_name": "fed-ec-a",
+   "last_update_timestamp": 1795875175387,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.15"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.15"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/0",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.16",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.14"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.17",
+       "remote_site_path": "/global-infra/sites/site-a-wld03",
+       "source_address": "192.0.2.14"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/a2225e06-d12a-4b5b-868d-f4805dd57139/edge-nodes/1",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    }
+   ],
+   "overall_status": "UP"
+  }
+ },
+ "192.0.2.4": {
+  "/api/v1/sites/status": {
+   "active_standby_sync_statuses": [
+    {
+     "description": "Config consumption complete",
+     "full_sync_status": {
+      "completed_at": "seconds: 1795869115\nnanos: 739062137\n",
+      "snapshot_version": "8158585",
+      "status": "COMPLETE",
+      "sync_id": "3137e516-19d1-ff81-c387-aba5ce8a043f",
+      "sync_type": "STANDARD"
+     },
+     "is_data_consistent": false,
+     "percentage_completed": 100,
+     "remaining_entries_to_send": 0,
+     "standby_site": "gm-site-b",
+     "status": "ONGOING",
+     "sync_type": "DELTA_SYNC"
+    }
+   ],
+   "remote_connections": [
+    {
+     "site_name": "site-a-wld03",
+     "stubs": [
+      {
+       "address": "192.0.2.7",
+       "connection_up": true
+      }
+     ]
+    },
+    {
+     "site_name": "site-a-wld01",
+     "stubs": [
+      {
+       "address": "192.0.2.3",
+       "connection_up": true
+      }
+     ]
+    },
+    {
+     "site_name": "gm-site-b",
+     "stubs": [
+      {
+       "address": "192.0.2.5",
+       "connection_up": true
+      }
+     ]
+    }
+   ]
+  },
+  "/global-manager/api/v1/observability/flow-details": {
+   "errors": [],
+   "flow_info": [
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "3988c2c1-47cc-9cac-a699-c073485173ca",
+      "from_site_path": "/global-infra/global-managers/gm-site-a",
+      "full_sync_info": {
+       "data_streaming_from_source_end_time": 1795092315139,
+       "data_streaming_from_source_start_time": 1795092308175,
+       "end_time": 1795092336854,
+       "fullSyncId": "44ba923c-e7f3-d5a5-0111-2a64d85a9c8c",
+       "reason": "Connection between sites restored",
+       "reason_code": "CONNECTION_RESTORED",
+       "receiver_time_to_apply_in_millis": 15799,
+       "stage": "COMPLETED_SUCCESSFUL",
+       "start_time": 1795092308006,
+       "status": "COMPLETED"
+      },
+      "latency_measured_ts": 1795875172948,
+      "latency_millis": 8,
+      "leader_node_id": "6c01f853-a6cf-d332-bd6a-afdd7a1ade7b",
+      "status": "GOOD",
+      "to_site_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+      "to_site_path": "/global-infra/sites/site-a-wld01"
+     },
+     "flow_type": "GM_TO_LM",
+     "queue_infos": [
+      {
+       "current_size": 0,
+       "max_size": 302000,
+       "name": "d.Policy.GM_2_LM.source.6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+       "namespace": "GM_2_LM",
+       "type": "TRANSMITTER"
+      },
+      {
+       "current_size": 0,
+       "max_size": 302000,
+       "name": "d.Policy.GM_2_LM.dest.3988c2c1-47cc-9cac-a699-c073485173ca",
+       "namespace": "GM_2_LM",
+       "type": "RECEIVER"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+      "from_site_path": "/global-infra/sites/site-a-wld01",
+      "full_sync_info": {
+       "data_streaming_from_source_end_time": 1795092265932,
+       "data_streaming_from_source_start_time": 1795092262658,
+       "end_time": 1795092289606,
+       "fullSyncId": "3c052c10-90a9-6670-2087-571fc461ca33",
+       "reason": "Connection between sites restored",
+       "reason_code": "CONNECTION_RESTORED",
+       "receiver_time_to_apply_in_millis": 1888,
+       "stage": "COMPLETED_SUCCESSFUL",
+       "start_time": 1795092262220,
+       "status": "COMPLETED"
+      },
+      "latency_measured_ts": 1795875172948,
+      "latency_millis": 8,
+      "leader_node_id": "6c01f853-a6cf-d332-bd6a-afdd7a1ade7b",
+      "status": "GOOD",
+      "to_site_id": "3988c2c1-47cc-9cac-a699-c073485173ca",
+      "to_site_path": "/global-infra/global-managers/gm-site-a"
+     },
+     "flow_type": "LM_TO_GM",
+     "queue_infos": [
+      {
+       "current_size": 0,
+       "max_size": 100000,
+       "name": "d.Policy.LM_2_GM_NOTIFICATION.source.3988c2c1-47cc-9cac-a699-c073485173ca",
+       "namespace": "LM_2_GM_NOTIFICATION",
+       "type": "TRANSMITTER"
+      },
+      {
+       "current_size": 0,
+       "max_size": 100000,
+       "name": "d.Policy.LM_2_GM_NOTIFICATION.dest.6241f0a1-eb90-457d-85b1-3ebc53fb030d",
+       "namespace": "LM_2_GM_NOTIFICATION",
+       "type": "RECEIVER"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "3988c2c1-47cc-9cac-a699-c073485173ca",
+      "from_site_path": "/global-infra/global-managers/gm-site-a",
+      "full_sync_info": {
+       "data_streaming_from_source_end_time": 1795092315136,
+       "data_streaming_from_source_start_time": 1795092309642,
+       "end_time": 1795092336870,
+       "fullSyncId": "292aebb0-0392-e587-1254-1f18d6503708",
+       "reason": "Connection between sites restored",
+       "reason_code": "CONNECTION_RESTORED",
+       "receiver_time_to_apply_in_millis": 14232,
+       "stage": "COMPLETED_SUCCESSFUL",
+       "start_time": 1795092309500,
+       "status": "COMPLETED"
+      },
+      "latency_measured_ts": 1795875172873,
+      "latency_millis": 1,
+      "leader_node_id": "6c01f853-a6cf-d332-bd6a-afdd7a1ade7b",
+      "status": "GOOD",
+      "to_site_id": "50adcaea-7448-8f66-da51-251459b09927",
+      "to_site_path": "/global-infra/sites/site-a-wld03"
+     },
+     "flow_type": "GM_TO_LM",
+     "queue_infos": [
+      {
+       "current_size": 0,
+       "max_size": 302000,
+       "name": "d.Policy.GM_2_LM.source.50adcaea-7448-8f66-da51-251459b09927",
+       "namespace": "GM_2_LM",
+       "type": "TRANSMITTER"
+      },
+      {
+       "current_size": 0,
+       "max_size": 302000,
+       "name": "d.Policy.GM_2_LM.dest.3988c2c1-47cc-9cac-a699-c073485173ca",
+       "namespace": "GM_2_LM",
+       "type": "RECEIVER"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "50adcaea-7448-8f66-da51-251459b09927",
+      "from_site_path": "/global-infra/sites/site-a-wld03",
+      "full_sync_info": {
+       "data_streaming_from_source_end_time": 1795092272116,
+       "data_streaming_from_source_start_time": 1795092262989,
+       "end_time": 1795092290033,
+       "fullSyncId": "ec4c5aa9-5067-ee1d-6087-ea4ebcb2f3aa",
+       "reason": "Connection between sites restored",
+       "reason_code": "CONNECTION_RESTORED",
+       "receiver_time_to_apply_in_millis": 1027,
+       "stage": "COMPLETED_SUCCESSFUL",
+       "start_time": 1795092262039,
+       "status": "COMPLETED"
+      },
+      "latency_measured_ts": 1795875172873,
+      "latency_millis": 1,
+      "leader_node_id": "6c01f853-a6cf-d332-bd6a-afdd7a1ade7b",
+      "status": "GOOD",
+      "to_site_id": "3988c2c1-47cc-9cac-a699-c073485173ca",
+      "to_site_path": "/global-infra/global-managers/gm-site-a"
+     },
+     "flow_type": "LM_TO_GM",
+     "queue_infos": [
+      {
+       "current_size": 0,
+       "max_size": 100000,
+       "name": "d.Policy.LM_2_GM_NOTIFICATION.source.3988c2c1-47cc-9cac-a699-c073485173ca",
+       "namespace": "LM_2_GM_NOTIFICATION",
+       "type": "TRANSMITTER"
+      },
+      {
+       "current_size": 0,
+       "max_size": 100000,
+       "name": "d.Policy.LM_2_GM_NOTIFICATION.dest.50adcaea-7448-8f66-da51-251459b09927",
+       "namespace": "LM_2_GM_NOTIFICATION",
+       "type": "RECEIVER"
+      }
+     ]
+    },
+    {
+     "cross_site_flow_info": {
+      "from_site_id": "3988c2c1-47cc-9cac-a699-c073485173ca",
+      "from_site_path": "/global-infra/global-managers/gm-site-a",
+      "full_sync_info": {
+       "end_time": 1795869115,
+       "fullSyncId": "3137e516-19d1-ff81-c387-aba5ce8a043f",
+       "stage": "STANDARD",
+       "status": "COMPLETE"
+      },
+      "status": "GOOD",
+      "to_site_id": "f32a55eb-7fe3-c37e-b20e-19ddec40da65",
+      "to_site_path": "/global-infra/global-managers/gm-site-b"
+     },
+     "flow_type": "GM_TO_GM",
+     "queue_infos": [
+      {
+       "current_size": 0
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "192.0.2.6": {
+  "/api/v1/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/inter-site/status": {
+   "edge_cluster_id": "b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2",
+   "edge_cluster_name": "fed-ec-b",
+   "last_update_timestamp": 1795875183004,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld01",
+        "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+       },
+       "source_address": "192.0.2.16"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld01",
+        "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+       },
+       "source_address": "192.0.2.16"
+      }
+     ],
+     "status": "UP",
+     "total_bgp_sessions": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_id": "9ef468d8-416e-e3d0-6421-7caf10983154",
+      "target_type": "TransportNode"
+     }
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld01",
+        "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+       },
+       "source_address": "192.0.2.17"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site": {
+        "is_valid": true,
+        "target_display_name": "site-a-wld01",
+        "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+       },
+       "source_address": "192.0.2.17"
+      }
+     ],
+     "status": "UP",
+     "total_bgp_sessions": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_id": "acecccf4-0920-e63d-7543-33bad9937189",
+      "target_type": "TransportNode"
+     }
+    }
+   ],
+   "overall_status": "UP"
+  },
+  "/api/v1/transport-nodes/9ef468d8-416e-e3d0-6421-7caf10983154/inter-site/bgp/summary": {
+   "last_update_timestamp": 1795875184461,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "lr_component_id": "2eded4d8-21ec-c694-f846-d7f3a6d856d0",
+     "messages_received": 131,
+     "messages_sent": 132,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.14",
+     "neighbor_router_id": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_port": 56853,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "source_address": "192.0.2.16",
+     "time_since_established": 637,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-shared-01a",
+      "target_id": "9ef468d8-416e-e3d0-6421-7caf10983154"
+     }
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "lr_component_id": "2eded4d8-21ec-c694-f846-d7f3a6d856d0",
+     "messages_received": 132,
+     "messages_sent": 132,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.15",
+     "neighbor_router_id": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_port": 61752,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "source_address": "192.0.2.16",
+     "time_since_established": 637,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-shared-01a",
+      "target_id": "9ef468d8-416e-e3d0-6421-7caf10983154"
+     }
+    }
+   ],
+   "transport_node_id": "9ef468d8-416e-e3d0-6421-7caf10983154"
+  },
+  "/api/v1/transport-nodes/9ef468d8-416e-e3d0-6421-7caf10983154/inter-site/statistics": {
+   "last_update_timestamp": 1795875184622,
+   "stats_per_site": [
+    {
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 194344,
+      "total_packets": 2565
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 97127,
+        "total_packets": 1282
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 128182,
+        "total_packets": 1052
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 97217,
+        "total_packets": 1283
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 142623,
+        "total_packets": 1183
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 270805,
+      "total_packets": 2235
+     }
+    }
+   ],
+   "transport_node_id": "9ef468d8-416e-e3d0-6421-7caf10983154"
+  },
+  "/api/v1/transport-nodes/acecccf4-0920-e63d-7543-33bad9937189/inter-site/bgp/summary": {
+   "last_update_timestamp": 1795875186377,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 59135,
+     "lr_component_id": "a7d4a4a2-fe44-e9d6-f3b8-c32629600ab2",
+     "messages_received": 137,
+     "messages_sent": 137,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.14",
+     "neighbor_router_id": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "source_address": "192.0.2.17",
+     "time_since_established": 651,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-shared-02a",
+      "target_id": "acecccf4-0920-e63d-7543-33bad9937189"
+     }
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "dynamic_bgp_neighbor": false,
+     "established_connection_count": 1,
+     "graceful_restart": false,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 59940,
+     "lr_component_id": "a7d4a4a2-fe44-e9d6-f3b8-c32629600ab2",
+     "messages_received": 135,
+     "messages_sent": 137,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.15",
+     "neighbor_router_id": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "source_address": "192.0.2.17",
+     "time_since_established": 651,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2,
+     "transport_node": {
+      "is_valid": true,
+      "target_display_name": "edge-shared-02a",
+      "target_id": "acecccf4-0920-e63d-7543-33bad9937189"
+     }
+    }
+   ],
+   "transport_node_id": "acecccf4-0920-e63d-7543-33bad9937189"
+  },
+  "/api/v1/transport-nodes/acecccf4-0920-e63d-7543-33bad9937189/inter-site/statistics": {
+   "last_update_timestamp": 1795875186542,
+   "stats_per_site": [
+    {
+     "remote_site": {
+      "is_valid": true,
+      "target_display_name": "site-a-wld01",
+      "target_id": "6241f0a1-eb90-457d-85b1-3ebc53fb030d"
+     },
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 2,
+      "total_bytes": 213863,
+      "total_packets": 2574
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 91604,
+        "total_packets": 1195
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 119684,
+        "total_packets": 973
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 2,
+        "total_bytes": 122259,
+        "total_packets": 1379
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 182321,
+        "total_packets": 1377
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 302005,
+      "total_packets": 2350
+     }
+    }
+   ],
+   "transport_node_id": "acecccf4-0920-e63d-7543-33bad9937189"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795875185515,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 59135,
+     "messages_received": 137,
+     "messages_sent": 137,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.14",
+     "neighbor_router_id": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.17",
+     "time_since_established": 650,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 59940,
+     "messages_received": 135,
+     "messages_sent": 137,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.15",
+     "neighbor_router_id": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_port": 179,
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.17",
+     "time_since_established": 650,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795875185734,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 2,
+      "total_bytes": 213627,
+      "total_packets": 2571
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 91453,
+        "total_packets": 1193
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 119445,
+        "total_packets": 971
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 2,
+        "total_bytes": 122174,
+        "total_packets": 1378
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.17",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 182211,
+        "total_packets": 1376
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 301656,
+      "total_packets": 2347
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1/remote-tep-connectivity/bgp/summary": {
+   "last_update_timestamp": 1795875183632,
+   "neighbor_status": [
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "messages_received": 131,
+     "messages_sent": 132,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.14",
+     "neighbor_router_id": "192.0.2.14",
+     "remote_as_number": "65000",
+     "remote_port": 56853,
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.16",
+     "time_since_established": 636,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    },
+    {
+     "address_families": [
+      {
+       "in_prefix_count": 2,
+       "out_prefix_count": 2,
+       "type": "IPV6_UNICAST"
+      }
+     ],
+     "announced_capabilities": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName advHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "connection_drop_count": 0,
+     "connection_state": "ESTABLISHED",
+     "established_connection_count": 1,
+     "graceful_restart_mode": "HELPER_ONLY",
+     "hold_time": 15,
+     "keep_alive_interval": 5,
+     "local_port": 179,
+     "messages_received": 132,
+     "messages_sent": 132,
+     "negotiated_capability": [
+      "4byteAs",
+      "routeRefresh",
+      "IPv6 Unicast",
+      "hostName rcvHostName",
+      "addPath IPv6 Unicast Rx"
+     ],
+     "neighbor_address": "192.0.2.15",
+     "neighbor_router_id": "192.0.2.15",
+     "remote_as_number": "65000",
+     "remote_port": 61752,
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "source_address": "192.0.2.16",
+     "time_since_established": 636,
+     "total_in_prefix_count": 2,
+     "total_out_prefix_count": 2
+    }
+   ],
+   "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1/remote-tep-connectivity/tunnels/statistics": {
+   "last_update_timestamp": 1795875183917,
+   "stats_per_site": [
+    {
+     "remote_site_path": "/global-infra/sites/site-a-wld01",
+     "rx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 194042,
+      "total_packets": 2561
+     },
+     "stats_per_tunnel": [
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 96976,
+        "total_packets": 1280
+       },
+       "tunnel_destination_address": "192.0.2.15",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 127943,
+        "total_packets": 1050
+       }
+      },
+      {
+       "rx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 97066,
+        "total_packets": 1281
+       },
+       "tunnel_destination_address": "192.0.2.14",
+       "tunnel_source_address": "192.0.2.16",
+       "tx": {
+        "blocked_packets": 0,
+        "dropped_packets": 0,
+        "total_bytes": 142494,
+        "total_packets": 1182
+       }
+      }
+     ],
+     "tx": {
+      "blocked_packets": 0,
+      "dropped_packets": 0,
+      "total_bytes": 270437,
+      "total_packets": 2232
+     }
+    }
+   ]
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes?page_size=500": {
+   "result_count": 2,
+   "results": [
+    {
+     "_create_time": 1794963492972,
+     "_create_user": "admin",
+     "_last_modified_time": 1795009524678,
+     "_last_modified_user": "admin",
+     "_protection": "NOT_PROTECTED",
+     "_revision": 1,
+     "_system_owned": false,
+     "display_name": "edge-shared-01a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/edge-shared-01a",
+     "edge_transport_node_uuid": "9ef468d8-416e-e3d0-6421-7caf10983154",
+     "id": "1",
+     "marked_for_delete": false,
+     "member_index": 1,
+     "nsx_id": "9ef468d8-416e-e3d0-6421-7caf10983154",
+     "overridden": false,
+     "owner_id": "50adcaea-7448-8f66-da51-251459b09927",
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1",
+     "realization_id": "e12c21c9-68c1-1404-5a7a-19dd3e48d13d",
+     "relative_path": "1",
+     "remote_path": "/orgs/default/projects/default/infra/sites/site-a-wld03/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1",
+     "resource_type": "PolicyEdgeNode",
+     "unique_id": "e12c21c9-68c1-1404-5a7a-19dd3e48d13d"
+    },
+    {
+     "_create_time": 1794963492951,
+     "_create_user": "admin",
+     "_last_modified_time": 1795010714010,
+     "_last_modified_user": "admin",
+     "_protection": "NOT_PROTECTED",
+     "_revision": 2,
+     "_system_owned": false,
+     "display_name": "edge-shared-02a",
+     "edge_transport_node_path": "/infra/sites/default/enforcement-points/default/edge-transport-nodes/edge-shared-02a",
+     "edge_transport_node_uuid": "acecccf4-0920-e63d-7543-33bad9937189",
+     "id": "0",
+     "marked_for_delete": false,
+     "member_index": 0,
+     "nsx_id": "acecccf4-0920-e63d-7543-33bad9937189",
+     "overridden": false,
+     "owner_id": "50adcaea-7448-8f66-da51-251459b09927",
+     "parent_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2",
+     "path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0",
+     "realization_id": "a18809b9-7dd7-30bf-7195-f176b5f7d549",
+     "relative_path": "0",
+     "remote_path": "/orgs/default/projects/default/infra/sites/site-a-wld03/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0",
+     "resource_type": "PolicyEdgeNode",
+     "unique_id": "a18809b9-7dd7-30bf-7195-f176b5f7d549"
+    }
+   ],
+   "sort_ascending": true,
+   "sort_by": "display_name"
+  },
+  "/policy/api/v1/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/remote-tep-connectivity/status": {
+   "edge_cluster_name": "fed-ec-b",
+   "last_update_timestamp": 1795875182833,
+   "member_status": [
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.16"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.16"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/1",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    },
+    {
+     "established_bgp_sessions": 2,
+     "neighbor_status": [
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.14",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.17"
+      },
+      {
+       "connection_state": "ESTABLISHED",
+       "neighbor_address": "192.0.2.15",
+       "remote_site_path": "/global-infra/sites/site-a-wld01",
+       "source_address": "192.0.2.17"
+      }
+     ],
+     "policy_edge_node_path": "/infra/sites/default/enforcement-points/default/edge-clusters/b8b3e2c2-68e2-31ba-2c5c-fa0756d703f2/edge-nodes/0",
+     "status": "UP",
+     "total_bgp_sessions": 2
+    }
+   ],
+   "overall_status": "UP"
+  }
+ },
+ "_about": "Recorded from the lab with tools/record_fixture.py and anonymised like tests/fixtures/federation.json: NSX 9.1.1.0100.25762940. The Policy RTEP calls, the Manager calls they replace (recorded at the same time), the flow details and /api/v1/sites/status of the active Global Manager."
+}

@@ -84,7 +84,7 @@ def test_record_fixture_reproduces_the_anonymised_answers_and_leaks_nothing(nsx,
     tests/fixtures/federation.json and of the Policy data, with no real value left."""
     import re
     from conftest import FIXTURE, GM_HOSTS
-    from test_policy_rtep import TEMPORARY
+    from test_policy_rtep import RECORDED
     uuid = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
 
     def real(s):  # the "real" value of an anonymised one
@@ -99,7 +99,7 @@ def test_record_fixture_reproduces_the_anonymised_answers_and_leaks_nothing(nsx,
             return [walk(v) for v in x]
         return real(x) if isinstance(x, str) else x
     world = copy.deepcopy(FIXTURE)
-    for host, calls in TEMPORARY.items():
+    for host, calls in RECORDED.items():
         if not host.startswith("_"):
             world.setdefault(host, {}).update(copy.deepcopy(calls))
     nsx.data = walk(world)
@@ -109,7 +109,7 @@ def test_record_fixture_reproduces_the_anonymised_answers_and_leaks_nothing(nsx,
     # Give it that map, as the lab has it.
     fixture_text = json.dumps(FIXTURE)
     tokens = set(re.findall(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b192\.0\.2\.\d+\b",
-                            json.dumps({h: c for h, c in TEMPORARY.items() if not h.startswith("_")})))
+                            json.dumps({h: c for h, c in RECORDED.items() if not h.startswith("_")})))
     (out_dir / "map.json").write_text(json.dumps({real(t): t for t in tokens if t not in fixture_text}))
     monkeypatch.setenv("GM_HOSTS", ",".join(real(h) for h in GM_HOSTS))
     monkeypatch.setenv("NSX_PASSWORD", "x")
