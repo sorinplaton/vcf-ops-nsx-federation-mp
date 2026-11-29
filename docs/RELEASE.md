@@ -19,9 +19,9 @@ their own registry ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md)).
 | `NSXFederation_<version>.pak` | GitHub release assets | `mp-build` |
 | `NSXFederation_<version>.pak.sha256` | GitHub release assets | `sha256sum` |
 | `NSXFederation_<version>.pak.sigstore.json` | GitHub release assets | `cosign sign-blob --bundle`, keyless |
-| `NSXFederation_<version>.sbom.cdx.json` | GitHub release assets, and a signed attestation on the adapter image (`cosign attest --type cyclonedx`) | CycloneDX, from `pack/image-requirements.txt` |
+| `NSXFederation_<version>.sbom.cdx.json` | GitHub release assets, and a signed attestation on the adapter image (`cosign attest --type cyclonedx`) | CycloneDX, read from the built adapter image by Trivy: its Python packages and the OS packages of its base (up to 1.13.7: from `pack/image-requirements.txt`, Python packages only) |
 | Build provenance (SLSA) | GitHub attestation store, and next to each image on `ghcr.io` | `actions/attest-build-provenance`, for the pack and both images |
-| `NSXFederation_<version>.trivy.txt`, `.trivy.json` | GitHub release assets | Trivy scan of the adapter image; the build stops on a CRITICAL with a fix |
+| `NSXFederation_<version>.trivy.txt`, `.trivy.json` | GitHub release assets | Trivy scan of the adapter image; the build stops on a HIGH or CRITICAL with a fix |
 | `NSXFederation_<version>.pak.bundle`, `cosign.pub` | GitHub release assets, transition only | The maintainer, with the project key ([Transition](#transition-key-signatures-next-to-keyless-ones)) |
 
 `<release>` is the tag without the `v`; `<version>` is the pack version of `pack/manifest.txt`. They differ when
@@ -84,7 +84,7 @@ a release does not change the content of the pack.
 
 On a pull request that changes `pack/`, `tooling/`, `pak-image/`, the build action or the workflow, the job `build`
 runs the same build against a throwaway registry, with a read-only token. It publishes nothing and signs nothing; it
-shows that the release still builds and that the adapter image has no CRITICAL vulnerability with a fix.
+shows that the release still builds and that the adapter image has no HIGH or CRITICAL vulnerability with a fix.
 
 ### Transition: key signatures next to keyless ones
 

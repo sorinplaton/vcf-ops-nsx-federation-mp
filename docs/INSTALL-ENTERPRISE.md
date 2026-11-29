@@ -363,7 +363,7 @@ for example JFrog Xray on the remote repository or on `vcfops-approved`. What to
 - The adapter image is a Wolfi base with Python 3.11 and the packages of the SDK (Debian 12 up to release 1.13.6).
   Its SBOM comes with the image as a signed attestation (step 4) and as a file on the GitHub release
   (`NSXFederation_<version>.sbom.cdx.json`). The release also carries the project's own Trivy report
-  (`NSXFederation_<version>.trivy.txt`): the release build stops on a CRITICAL vulnerability that has a fix. The
+  (`NSXFederation_<version>.trivy.txt`): the release build stops on a HIGH or CRITICAL vulnerability that has a fix (CRITICAL only up to 1.13.7). The
   scan of the 1.13.7 build found no vulnerability; releases up to 1.13.6 carry about a hundred HIGH or CRITICAL
   findings of the Debian base without a fixed version, as [SECURITY.md](../SECURITY.md) explains.
 
@@ -511,8 +511,9 @@ install/verify_pak.sh NSXFederation_${V}_site.pak                     # must end
 install/install_unsigned.sh NSXFederation_${V}_site.pak   # checks again, switch on, upload in the UI, switch off, restart
 ```
 
-With neither `FEDMP_PAK_SHA256` nor `FEDMP_VERIFY=1` set, nothing is checked: the rewritten pack has no signature
-bundle next to it, and it is installed with a notice.
+With neither `FEDMP_PAK_SHA256` nor `FEDMP_VERIFY=1` set, the script refuses the rewritten pack: it has no
+signature bundle next to it and names your registry, so nothing proves what it is (before 1.14.0 it was installed
+with a notice).
 
 ## Upgrade to a new release
 
@@ -613,7 +614,7 @@ test CA, with skopeo 1.25.1 and cosign 2.4.1:
 - The pack taken out of the pack image in Artifactory, checksum OK, and rewritten with `repack.py` to the local
   repository.
 - Release `v1.13.5`, the first with attestations, through the lab Artifactory (JFrog Container Registry
-  7.161.26 at `https://10.0.6.28`, Docker Hub remote repository): keyless signatures of both images and the
+  7.161.26, Docker Hub remote repository): keyless signatures of both images and the
   signed SBOM attestation (46 components) verified through Artifactory, and the build provenance of the Docker Hub
   copy verified with `gh attestation verify`.
 - Docker only, with Docker Engine 29.6.2 and the containerd image store: both `v1.13.5` images pulled from Docker
