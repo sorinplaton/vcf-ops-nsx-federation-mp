@@ -28,6 +28,7 @@ jobs:
           git diff --cached --exit-code pack/content docs/FEATURES.md docs/FEATURES.fr.md
       - name: Install scripts parse
         run: |
+          shopt -s nullglob  # 1.14.0 ships no JavaScript in install/
           for f in install/*.sh; do bash -n "$f"; done
           for f in install/*.mjs; do node --check "$f"; done
           python -m py_compile install/*.py tools/*.py

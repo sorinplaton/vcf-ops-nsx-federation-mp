@@ -69,8 +69,8 @@ type, metric, property and alert, with the condition and the recommendation of e
 - A diagnostics script for support requests (`install/diagnostics.py`), and troubleshooting in
   [docs/OPERATIONS.md](docs/OPERATIONS.md#troubleshooting).
 - Replication flows, last-seen time and onboarding status of each location, as on the Location Manager page of
-  NSX. One of these calls is not in the public NSX API reference
-  ([docs/OPERATIONS.md](docs/OPERATIONS.md#nsx-calls-outside-the-public-api-reference)).
+  NSX, from the flow details of the Global Manager. The call of 1.13, which is not in the public NSX API
+  reference, is kept only as a fallback ([docs/OPERATIONS.md](docs/OPERATIONS.md#nsx-calls-and-their-fallbacks)).
 - The federation alarms of a Local Manager that the built-in NSX integration monitors are left to that
   integration, so no alert is raised twice.
 - Four custom groups, five dashboards (Federation Overview, Location Matrix, Switchover Readiness, Inter-site
@@ -91,6 +91,8 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `tools/gen_*.py` | Generators for the content, the icons and the feature list. They read the object model from `adapter.py` and write into `pack/content`, `pack/conf/images`, `docs/FEATURES.md` and `docs/FEATURES.fr.md` |
 | `tools/localrun.py` | Runs a collection against live NSX managers without VCF Operations |
 | `tools/test_gaps.py` | The same run with chosen NSX calls made to fail, to check that their data is reported as unknown |
+| `tools/compare_runs.py` | Compares two `localrun.py` outputs (text or JSON) and lists every value that differs |
+| `tools/record_fixture.py` | Records the answers of the calls 1.14.0 adds from a live NSX, anonymised like `tests/fixtures/federation.json` |
 | `tools/repack.py` | Rewrites the registry address inside a built `.pak` |
 | `tools/image_lock.sh` | Writes `pack/image-requirements.txt`, the Python packages of a built adapter image, which CI audits |
 | `tools/schemas/` | The SDK schema files for alert definitions and traversal specs. They must stay out of `pack/content` (see the blog) |
@@ -104,6 +106,7 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
 | `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: verify, scan, promote, install ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
+| `docs/BETA-LAB.md` | The lab test of 1.14.0 (as the beta 1.14.0-beta.1): checklist, findings, and the rollback to 1.13.x |
 | `docs/RELEASE.md` | Maintainer guide: the release workflow (tag, build, keyless signatures, ghcr.io and Docker Hub), the manual fallback, and what to do if the signing key is lost |
 | `pak-image/` | The image that carries the `.pak` on `ghcr.io` and Docker Hub, and its Docker Hub description |
 | `SECURITY.md`, `CHANGELOG.md` | How to report a vulnerability, what the pack can do, supply chain; the changes of each release |
@@ -171,34 +174,39 @@ the adapter image. [SECURITY.md](SECURITY.md#supply-chain) describes the checks;
 up to 1.14.0, during the move to keyless signatures.
 
 The pack is not signed by Broadcom, so VCF Operations 9 refuses it until "Allow unsigned PAK installation" is
-turned on in the admin console (Broadcom KB 415279). The cloud proxy must also trust the certificate of the
-registry. Part 2 of the blog shows both steps with screenshots.
+turned on (Broadcom KB 415279: in the admin console; also through CaSA, the cluster administration API of VCF
+Operations that the admin console runs on, [docs/INSTALL.md](docs/INSTALL.md#scripted)). The cloud proxy must also
+trust the certificate of the registry. Part 2 of the blog shows both steps with screenshots.
 
 The manual install is recommended for production: turn the setting on, upload the `.pak` under Administration,
 Integrations, Repository with "Ignore the PAK file signature checking", then turn the setting off.
 
-The scripted install needs `google-chrome`, `node` and Python `requests` on the host that runs it:
+The upload itself is always done in the UI: the CaSA upload API of VCF Operations refuses a pack without a Broadcom
+signature even while the setting is on (tested on 9.1.2). `install/install_unsigned.sh` does everything around that
+step, with Python `requests` and the local `admin` account, and no browser: it checks the signatures, turns the
+setting on through the CaSA API, waits while you upload the pack in the UI, turns the setting off again however it
+ends, stops and starts the NSX Federation accounts, and deletes the definitions an older version left behind:
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
-install/upi.sh enableUPI
-install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # turns the switch off at the end
+install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # then upload the file in the UI as it says
 ```
 
-The scripts use calls that are internal to the VCF Operations UI. These calls are unsupported and can change with
-any release, so a production install should follow the manual steps; the scripts are for labs and repeated tests.
-
-After an upgrade of the pack, stop and start the account. `install_unsigned.sh` also deletes the alert, symptom
-and recommendation definitions the new version no longer ships (`install/cleanup_content.py`).
+After an install, the account must be stopped and started: VCF Operations starts it before the cloud proxy has
+loaded the new adapter and leaves it FAILED (`install_unsigned.sh` does it; after an install by hand, do it in
+Administration, Integrations, Accounts).
 
 ## Tested with
 
 The pack was tested in a lab with NSX 9.1.1 (two Global Managers, active and standby, and two locations), VCF
 Operations 9.1.1.0 and 9.1.2.0 and Integration SDK 1.3.1 (the PyPI release). Both bases of the adapter image,
-Debian 12 and Wolfi, were installed and collected there. Most alert definitions have never fired in the lab,
-because the lab has none of those faults. Offline, the test suite injects them one at a time and 85 of the 87
-alert definitions fire ([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations
-have not been tested.
+Debian 12 and Wolfi, were installed and collected there. For 1.14.0, four faults were made in the lab with the
+pack installed in VCF Operations 9.1.2 (an unreachable Global Manager, a call budget too small, a Tier-0 BGP
+neighbor down, an edge in maintenance mode for the inter-site BGP sessions), and each alert opened on its object
+and cancelled ([docs/BETA-LAB.md](docs/BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912));
+most other alert definitions have never fired in the lab, because the lab has none of those faults. Offline, the
+test suite injects them one at a time and 85 of the 87 alert definitions fire
+([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations have not been tested.
 
 ## Support
 

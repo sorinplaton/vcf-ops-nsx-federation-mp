@@ -12,7 +12,8 @@ Steps 2 to 7 were tested on 2026-11-26 with releases `v1.13.3`, `v1.13.5` and `v
 Registry 7.161.26 (the free edition of Artifactory) behind HTTPS with an internal CA. The path then ran end to end
 on 2026-11-27 with release `v1.13.5`: anonymous read on `vcfops-approved`, the pull by the cloud proxy, the install
 from Artifactory, the account, and a rollback to `v1.13.3`. Release `v1.13.7` ran the same path the same day,
-without the rollback. Uninstall and JFrog Xray are still to be tested. [What was tested](#what-was-tested)
+without the rollback. On 2026-11-28, 1.14.0 was installed over `v1.13.7` and rolled back to it, from the lab
+registry. Uninstall and JFrog Xray are still to be tested. [What was tested](#what-was-tested)
 lists each step.
 
 For the other install paths (download from GitHub, a build of your own, Harbor), see
@@ -118,13 +119,21 @@ ones the organisation chooses.
 VCF Operations installs a pack without this switch only when Broadcom signed it (KB 415279). For any other pack, an
 administrator turns on "Allow unsigned PAK installation" in the admin console, installs, and turns it off.
 
+The scripts switch it through CaSA. CaSA (Cluster and Slice Administration) is the administration API of the VCF
+Operations nodes, at `https://<VCF Operations>/casa`. The admin console (`https://<VCF Operations>/admin`) runs on
+it: cluster state, upgrades, pack installs, and settings such as "Allow unsigned PAK installation". It takes the
+local `admin` account with basic authentication, and each appliance documents it at
+`https://<VCF Operations>/casa/api-guide.html`. The suite API (`/suite-api`) is the other API of VCF Operations, the
+one for objects, adapters and alerts.
+
 - **Why there is no Broadcom signature.** This is a community pack under the MIT licence, published on GitHub. It
   is not a Broadcom product, so Broadcom does not sign it, and no third party can obtain that signature.
-- **How long the switch stays on.** For the length of the upload and install only. `install/upi.sh enableUPI` turns
-  it on immediately before the install, and `install/install_unsigned.sh` turns it off however the install ends:
-  success, failure, Ctrl-C or a dropped terminal. The script retries for up to ten minutes while the install is
-  still running, and it exits with a code other than 0 if the switch is still on. The switch applies to the whole
-  instance, so the administrator checks at the end that the admin console shows it off.
+- **How long the switch stays on.** For the length of the upload and install only. `install/install_unsigned.sh`
+  turns it on through the CaSA API of VCF Operations immediately before the upload, and off again however the
+  install ends (success, failure, Ctrl-C), reading it back each time; it exits with a code other than 0 if the switch
+  could still be on. The upload is done by the administrator in the UI: the CaSA upload API refuses an unsigned pack
+  even with the switch on (VCF Operations 9.1.2). The switch applies to the whole instance, so the
+  administrator checks at the end that the admin console shows it off.
 - **What replaces the Broadcom signature.** Three checks, all made by the organisation:
   1. Step 4: `cosign` verifies the signatures of the pack image and of the adapter image. They must name this
      repository, its release workflow and the release tag, and appear in the public Sigstore transparency log.
@@ -498,8 +507,7 @@ export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # only after the cosign copy of step 6
 export FEDMP_RELEASE=<release, e.g. 1.13.7>                           # optional: refuses the signatures of other releases
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # must end without an error
-install/upi.sh enableUPI
-install/install_unsigned.sh NSXFederation_${V}_site.pak               # checks again, installs, switches off
+install/install_unsigned.sh NSXFederation_${V}_site.pak   # checks again, switch on, upload in the UI, switch off, restart
 ```
 
 With neither `FEDMP_PAK_SHA256` nor `FEDMP_VERIFY=1` set, nothing is checked: the rewritten pack has no signature
@@ -514,16 +522,18 @@ fetches the new tag from Docker Hub the first time it is asked for it. Keep the 
 ## Roll back to the previous release
 
 A rollback installs the previous pack again over the current one. It was tested on 2026-11-27 from `v1.13.5` back
-to `v1.13.3`, two releases with the same pack version; a rollback to a lower pack version was not tested. It needs
+to `v1.13.3`, two releases with the same pack version, and on 2026-11-28 to a lower pack version, from 1.14.0 (as
+the lab beta `1.14.0-beta.1`) back to `v1.13.7` (pack 1.13.0), from the lab registry. It needs
 three things from the previous release: its images still in `vcfops-approved` (the reason
 [Upgrade](#upgrade-to-a-new-release) says to keep them), its `_site` pack, and the recorded SHA-256 of that pack.
 
 1. Check that the previous adapter image is still there, by the digest its pack names:
    `skopeo inspect docker://$ART/$APPROVED/nsxfederation@<previous AD_DIGEST>`.
-2. Install the previous `_site` pack as in step 9, with its own `FEDMP_PAK_SHA256`. The scripted install uploads
-   with "install even if already installed", the option that lets VCF Operations install a pack that is not newer
-   than the installed one; by hand, tick that box. The test reinstalled the same pack version; a lower one was
-   not tested.
+2. Install the previous `_site` pack as in step 9, with its own `FEDMP_PAK_SHA256`. In the UI upload, tick
+   "Install the PAK file even if it is already installed", the option that lets VCF Operations install a pack that
+   is not newer than the installed one. Both a same and a lower pack version were tested this way. VCF Operations
+   reports the previous version a few minutes before the install has finished; `install_unsigned.sh` waits out
+   that time (HTTP 412) before it switches the setting off.
 3. `install_unsigned.sh` then deletes the alert, symptom and recommendation definitions that the previous pack does
    not ship, the ones the newer version added. Objects and their history stay.
 4. Stop and start the account, and check that it reaches "Collecting" (INSTALL.md, step 8).
@@ -634,9 +644,17 @@ skopeo):
   verified, both images promoted with the same digests, the pull by the cloud proxy without a login, the install
   of the `_site` pack, and the account collecting from `vcfops-approved` with metrics on every object.
 
+On 2026-11-28, with VCF Operations 9.1.2.0, NSX 9.1.1 and the lab registry (not Artifactory):
+
+- 1.14.0, built as the lab beta `1.14.0-beta.1`, installed over `v1.13.7` with `install_unsigned.sh` and the UI
+  upload: the same objects, no duplicate, and the account collecting after the restart the script does.
+- Rollback from it to `v1.13.7`, a lower pack version (1.13.0), the same way: installed, the setting switched off
+  after the install finished, the account restarted and collecting. The details are in
+  [BETA-LAB.md](BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912).
+
 Not tested yet:
 
-- The uninstall, and a rollback to a lower pack version.
+- The uninstall.
 - A registry login stored on the cloud proxy for the collector user.
 - JFrog Xray, the Artifactory Pro promotion API, and the Subdomain access method.
 - Promotion with Docker only ([Docker only](#docker-only)) on a Docker Engine older than 29 or with the classic

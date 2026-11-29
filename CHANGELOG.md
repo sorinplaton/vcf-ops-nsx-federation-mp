@@ -2,9 +2,65 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## Unreleased
+## 1.14.0 (2026-11-28)
 
-The adapter code and the pack content are unchanged; the adapter image is not rebuilt.
+Pack version 1.14.0, and from this release the release number and the pack version are the same again. The NSX calls
+move to the public API reference, with the calls of 1.13 as fallbacks; the install no longer drives a browser; the
+pack carries an icon and a licence text and states the VCF Operations version it needs. Object keys and metric names
+are unchanged, so an upgrade keeps every object and its history. The adapter image base (Wolfi) is that of 1.13.7.
+
+Tested in the lab (NSX 9.1.1, VCF Operations 9.1.2), in two builds: the NSX call and install changes as the beta
+`1.14.0-beta.1` (install over v1.13.7, the same 77 objects, four faults that each opened and cancelled their alert,
+and a rollback to v1.13.7,
+[docs/BETA-LAB.md](docs/BETA-LAB.md#findings-of-the-lab-run-2026-11-28-nsx-911-vcf-operations-912)), and the icon,
+licence and minimum version on a lab build of their own (upgrade from pack 1.13.0, licence text shown at install,
+same alert, symptom and recommendation definitions, account collecting with every object reporting metrics).
+
+- Pack:
+  - `pack/manifest.txt`: `vcops_minimum_version` is `9.1.1`, the version the pack is written for (it was `8.10.0`,
+    the default of the SDK template).
+  - `pack/eula.txt`: the install wizard shows that the pack is a community project, not signed or supported by
+    Broadcom, followed by the MIT licence. Before, it showed "There is no EULA associated with this Management
+    Pack".
+  - `pack/icon.png`: the federation icon at 256 px, written by `tools/gen_icons.py`, is the icon of the pack.
+  - The pack file is `NSXFederation_1.14.0.pak`.
+- NSX calls:
+  - Replication of each location: from the flow details of the Global Manager
+    (`/global-manager/api/v1/observability/flow-details`, public API) and the connection state of
+    `/api/v1/sites/status`. `/api/v1/federation/replication/gm/sites/{id}/status`, which is not in the public API
+    reference, is read only for a location the flow details do not cover. On the new path
+    "Seen by the Global Manager (min ago)" (`gm_last_seen_minutes`) is the time since the Global Manager last
+    measured the location (the newest `latency_measured_ts` of its flows). New property "Replication data
+    source".
+  - Inter-site (RTEP) data of each edge cluster and edge node: from the Policy API (`.../edge-clusters/{id}/
+    remote-tep-connectivity/status`, `.../edge-nodes/{id}/remote-tep-connectivity/bgp/summary` and
+    `.../tunnels/statistics`), with the Manager calls (`/api/v1/edge-clusters/{id}/inter-site/status`,
+    `/api/v1/transport-nodes/{id}/inter-site/bgp/summary` and `.../inter-site/statistics`) as the fallback. A 404
+    from the Policy API sends that Local Manager to the Manager API for 30 minutes; any other failure falls back in
+    the same cycle, and is not a data gap when the fallback answers. New property "API of the inter-site (RTEP)
+    data" on the location.
+  - The flow details are read in both spellings of their lists (`flow_info`/`queue_infos` of the schema and
+    `monitoring_info`/`queue_info` of the example of the NSX 9.1 API reference).
+- Install: the headless Chrome and the calls internal to the UI are gone (`chrome.sh`, `upi.sh`, `uitoken.mjs`,
+  `uisess.mjs`, `adminupi.mjs`, `opsui.py`). The administrator uploads the pack in the UI: the CaSA upload API
+  refuses a pack without a Broadcom signature even with "Allow unsigned PAK installation" on (lab, VCF Operations
+  9.1.2). `install_unsigned.sh` and `install_pak.py` do every step around the upload, with the local admin account,
+  the certificate checked and no browser: they switch the setting on through the CaSA API
+  (`/casa/upgrade/cluster/pak/allow_unsigned_pak`) and read it back, wait until VCF Operations reports the version of
+  the pack, switch the setting off again however the script ends (retrying while VCF Operations answers HTTP 412 at
+  the end of an install), and stop and start the NSX Federation accounts, which VCF Operations leaves FAILED
+  after an install.
+- Tests: the Policy RTEP path, its fallback and the flow-details path; the install steps around the UI upload. The
+  test data of the new calls is the lab recording `tests/fixtures/policy_rtep_recorded.json` once committed, and
+  until then `tests/fixtures/policy_rtep_temporary.json`, built from the examples of the NSX 9.1.0 API reference.
+  One test changed: `test_flow_latency_is_kept_when_the_replication_status_call_fails` now expects the flows of a
+  location covered by the flow details to come from them.
+- Release workflow: `latest` on Docker Hub moves to a stable release that is the highest one, with the same
+  digests, once both copies are signed and verified.
+- Lab tools: `tools/compare_runs.py` (two `localrun.py` outputs, every value that differs) and
+  `tools/record_fixture.py` (records the new calls from a live NSX, anonymised like `tests/fixtures/federation.json`).
+
+Also in this release, from the review merged in pull request 26 (no change to the adapter or the pack content):
 
 - `install/verify_pak.sh`: a pack without its `.sigstore.json` that names the release image
   (`sorinplaton/nsxfederation` on ghcr.io or Docker Hub) must have a verified image signature; before, it was
@@ -18,23 +74,6 @@ The adapter code and the pack content are unchanged; the adapter image is not re
 - Docs: the federation alarm types not in the public NSX event catalog, the NSX call outside the public API
   reference, what a call that keeps failing does, CA extensions for trust `ca`, the OpenSSL version of the 1.13.7
   image, the signature options of `verify_pak.sh` (EN and FR).
-
-## 1.14.0 (2026-11-28)
-
-The pack version moves to 1.14.0: the pack carries an icon and a licence text, and it states the VCF Operations
-version it needs. The adapter code and the adapter image base (Wolfi) are those of 1.13.7.
-
-- `pack/manifest.txt`: `vcops_minimum_version` is `9.1.1`, the version the pack is written for (it was `8.10.0`,
-  the default of the SDK template).
-- `pack/eula.txt`: the install wizard shows that the pack is a community project, not signed or supported by
-  Broadcom, followed by the MIT licence. Before, it showed "There is no EULA associated with this Management
-  Pack".
-- `pack/icon.png`: the federation icon at 256 px, written by `tools/gen_icons.py`, is the icon of the pack.
-- The pack file is `NSXFederation_1.14.0.pak`. From this release the release number and the pack version are
-  the same again.
-- Tested in the lab with VCF Operations 9.1.2.0 on a lab build: upgrade from pack 1.13.0, licence text shown at
-  install, same alert, symptom and recommendation definitions, account collecting with every object reporting
-  metrics.
 - Release 1.13.6, the last one on the Debian 12 base, was installed through Artifactory and collected in the lab.
 - `v1.14.0` is the last release with key signatures (`cosign.pub`) next to the keyless ones.
 
