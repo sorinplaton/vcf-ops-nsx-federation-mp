@@ -2,6 +2,45 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## Unreleased (planned as 1.14.1)
+
+Hardening from an independent review of 1.14.0. Object keys, metric names and the pack content are unchanged. The
+changes of the adapter were run in the test suite only: they have not been installed in the lab yet.
+
+- Install:
+  - `install/verify_pak.sh` refuses a pack it cannot check. A pack without its `.sigstore.json` that names a
+    registry other than the release one (a rewritten pack, a build of your own, or a pack someone repointed) was
+    installed with a notice; it now stops the install unless `FEDMP_PAK_SHA256` gives its checksum, or
+    `FEDMP_VERIFY=0` is set on purpose. **This changes the install of a build of your own and of a rewritten
+    pack**: set `FEDMP_PAK_SHA256` (INSTALL.md, INSTALL-ENTERPRISE.md step 9).
+  - `verify_pak.sh` no longer needs `unzip`, and runs the cosign image by digest when `cosign` is not installed.
+  - The script has tests of its own (`tests/test_verify_pak.py`, with a fake cosign); before, it was only stubbed.
+- Adapter:
+  - A time limit per cycle: from 270 s after its start no further NSX call is sent, and a call in progress waits
+    no longer than the time left. A manager that answers slowly can no longer hold a cycle past the collection
+    interval. The cycle is then partial: "Managers that used their call budget" counts the managers not read to
+    the end, the property "NSX API calls without an answer" names them, and the alert "NSX Federation collection is
+    partial" opens. `FEDMP_CYCLE_DEADLINE_S` in the container changes the limit; `0` turns it off.
+  - A list longer than 50,000 items is reported as a call without an answer (`list cut at 50000 items`) instead
+    of being cut silently.
+  - The objects of the pack are read from VCF Operations page by page (1,000 per page). One call of 5,000 objects
+    per kind was made before, so the deletion of stale objects and the start from an empty cache saw only the
+    first 5,000 of a kind.
+  - The cache is saved, and the NSX sessions closed, also when a cycle ends on an unexpected error.
+  - The counter of consecutive transport failures is read and reset under the client lock.
+  - One INFO line per cycle in the adapter log: mode, duration, and per manager the calls, errors and gaps.
+- Build and CI:
+  - The SBOM of a release is read from the built image (Trivy, CycloneDX): it lists the OS packages of the base as
+    well as the Python packages. It was written from `pack/image-requirements.txt`, Python packages only.
+  - The build stops on a HIGH or CRITICAL vulnerability with a fix (CRITICAL only before). The image of 1.14.0 has
+    neither.
+  - New workflow `scan-released`: every Monday, the adapter image of the latest release is scanned again.
+  - New workflow `codeql`: static analysis of the Python code and of the workflows.
+  - The `registry` service image of the pull-request build is pinned by digest.
+- Docs: `SUPPORT.md` (what unsigned means and what replaces the signature, which releases get fixes, what was
+  tested with which versions); SECURITY.md says how reports are handled; the lab address is removed from the
+  enterprise guide; OPERATIONS.md describes the time limit, the cut list and the log line.
+
 ## 1.14.0 (2026-11-28)
 
 Pack version 1.14.0, and from this release the release number and the pack version are the same again. The NSX calls
