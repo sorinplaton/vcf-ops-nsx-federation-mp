@@ -19,7 +19,7 @@ their own registry ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md)).
 | `NSXFederation_<version>.pak` | GitHub release assets | `mp-build` |
 | `NSXFederation_<version>.pak.sha256` | GitHub release assets | `sha256sum` |
 | `NSXFederation_<version>.pak.sigstore.json` | GitHub release assets | `cosign sign-blob --bundle`, keyless |
-| `NSXFederation_<version>.sbom.cdx.json` | GitHub release assets, and a signed attestation on the adapter image (`cosign attest --type cyclonedx`) | CycloneDX, read from the built adapter image by Trivy: its Python packages and the OS packages of its base (up to 1.14.0: from `pack/image-requirements.txt`, Python packages only) |
+| `NSXFederation_<version>.sbom.cdx.json` | GitHub release assets, and a signed attestation on the adapter image (`cosign attest --type cyclonedx`) | CycloneDX, read from the built adapter image by Trivy: its Python packages and the OS packages of its base (up to 1.13.7: from `pack/image-requirements.txt`, Python packages only) |
 | Build provenance (SLSA) | GitHub attestation store, and next to each image on `ghcr.io` | `actions/attest-build-provenance`, for the pack and both images |
 | `NSXFederation_<version>.trivy.txt`, `.trivy.json` | GitHub release assets | Trivy scan of the adapter image; the build stops on a HIGH or CRITICAL with a fix |
 | `NSXFederation_<version>.pak.bundle`, `cosign.pub` | GitHub release assets, transition only | The maintainer, with the project key ([Transition](#transition-key-signatures-next-to-keyless-ones)) |

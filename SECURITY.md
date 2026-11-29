@@ -55,7 +55,7 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   (`cosign verify-attestation --type cyclonedx`), on `ghcr.io` and on Docker Hub. The release job verifies them
   before it creates the draft release, except the SBOM attestation of the Docker Hub copy.
 - **Scanning.** The release and pull-request builds scan the adapter image with Trivy and stop on a HIGH or
-  CRITICAL vulnerability that has a fixed version (CRITICAL only up to 1.14.0). The full report is a release asset
+  CRITICAL vulnerability that has a fixed version (CRITICAL only up to 1.13.7). The full report is a release asset
   (`NSXFederation_<version>.trivy.txt`). The SBOM of a release is read from the built image by the same tool, so it
   lists the Python packages and the OS packages that ship. After a release, the workflow `scan-released` scans the
   adapter image of the latest release every Monday and fails on a HIGH or CRITICAL vulnerability with a fix

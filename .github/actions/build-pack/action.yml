@@ -86,7 +86,7 @@ runs:
         $T image --quiet --scanners vuln --format table --output "/out/NSXFederation_$V.trivy.txt" "$IMG"
         $T image --quiet --scanners vuln --format json --output "/out/NSXFederation_$V.trivy.json" "$IMG"
         # The SBOM is read from the image itself, so it lists what ships: the Python packages and the OS packages
-        # of the base (before 1.14.1 it was written from pack/image-requirements.txt, Python packages only).
+        # of the base (before 1.14.0 it was written from pack/image-requirements.txt, Python packages only).
         $T image --quiet --format cyclonedx --output "/out/NSXFederation_$V.sbom.cdx.json" "$IMG"
         echo "Full report: NSXFederation_$V.trivy.txt. Gate: HIGH or CRITICAL with a fix available."
         $T image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMG"
