@@ -71,8 +71,8 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   `FEDMP_RELEASE=<version>` accepts only the signatures of that release, which refuses an older signed release.
 - **Scorecard.** OpenSSF Scorecard scores the repository weekly; the results are in the Security tab and on
   scorecard.dev.
-- **Key signatures end with v1.14.0.** Releases up to `v1.13.2` were signed with the project key (`cosign.pub`).
-  From `v1.13.3` to `v1.14.0` the maintainer adds key signatures next to the keyless ones; later releases are
+- **Key signatures end with v1.14.1.** Releases up to `v1.13.2` were signed with the project key (`cosign.pub`).
+  From `v1.13.3` to `v1.14.1` the maintainer adds key signatures next to the keyless ones; later releases are
   keyless only and the key is retired.
 - `pack/image-requirements.txt` lists the Python packages of the adapter image, written from a built image by
   `tools/image_lock.sh`. CI checks it against the known-vulnerability databases on every push and every Monday
