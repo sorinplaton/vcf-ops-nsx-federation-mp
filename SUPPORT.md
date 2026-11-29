@@ -30,9 +30,9 @@ gives for VCF Operations itself is a question for your Broadcom support contact.
 | The latest release (`1.14.x`) | Bug fixes and security fixes |
 | Older releases | None. Upgrade to the latest release; object keys and metric names are kept across upgrades unless the [CHANGELOG](CHANGELOG.md) says otherwise |
 
-A fix is a new release. From 1.14.0 on, a published release is immutable (GitHub immutable releases): its tag
-and its files cannot be changed. The first build of 1.14.0 was replaced once, on the day it was published, before
-that setting applied ([CHANGELOG](CHANGELOG.md)). The adapter image of a release is not rebuilt: a vulnerability
+A fix is a new release, with a new version number. From 1.14.1 on, a published release is immutable (GitHub
+immutable releases): its tag and its files cannot be changed. 1.14.0 was published for about an hour on 2026-11-29
+and withdrawn before that setting applied; its changes ship in 1.14.1 ([CHANGELOG](CHANGELOG.md)). The adapter image of a release is not rebuilt: a vulnerability
 in its base image is fixed by the next release. The Trivy report of each
 release is one of its assets.
 
