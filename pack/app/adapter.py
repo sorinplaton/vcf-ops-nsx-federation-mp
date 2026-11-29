@@ -1,5 +1,6 @@
 #  NSX Federation management pack for VCF Operations (Integration SDK, Python).
 #  Read-only. One adapter instance = one federation.
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,13 @@ LEP = "/policy/api/v1/infra/sites/default/enforcement-points/default"
 RTEP_API_TTL = 30 * 60  # seconds: how long a Local Manager without the Policy RTEP API is asked only the Manager API
 INVENTORY_TTL = 30 * 60  # seconds: inventory tier
 GM_RESERVED_CALLS = 20  # calls of the budget kept for the health of the Global Manager itself
+# seconds after the start of a cycle from which no further NSX call is sent: a manager that answers, but slowly,
+# cannot hold a cycle past the 5-minute collection interval. What was read is kept and the cycle is reported as
+# partial ("Managers that used their call budget"). FEDMP_CYCLE_DEADLINE_S changes it; 0 turns it off.
+try:
+    CYCLE_DEADLINE_S = max(0.0, float(os.environ.get("FEDMP_CYCLE_DEADLINE_S", "270")))
+except ValueError:
+    CYCLE_DEADLINE_S = 270.0
 REALIZATION_EVERY_CYCLE = 200  # up to this many stretched objects, the realization of each is read in every cycle
 REALIZATION_SWEEP_CYCLES = 6  # above it, every object is read again at least once in this many cycles
 # fewest packets between two cycles for a drop percentage (dropped ones included): below it one lost packet would
@@ -575,17 +583,20 @@ class Config:
             except Exception:
                 pass
         self.cadata = "".join(ca_pems)
+        # time.monotonic() after which no NSX call is sent in this cycle; set when a collection starts, None for
+        # the connection test
+        self.deadline: Optional[float] = None
 
     def gm_client(self, host: str) -> NsxClient:
         return NsxClient(host, self.user, self.password, self.timeout, self.call_budget,
-                         self.trusted, self.enforce_trust, self.ca_mode, self.cadata)
+                         self.trusted, self.enforce_trust, self.ca_mode, self.cadata, self.deadline)
 
     def lm_client(self, host: str, gm_thumbprint: Optional[str]) -> NsxClient:
         trusted = set(self.trusted)
         if gm_thumbprint:  # the Global Manager pins each Local Manager by SHA-256 thumbprint
             trusted.add(gm_thumbprint.lower().replace(":", ""))
         return NsxClient(host, self.lm_user, self.lm_password, self.timeout, self.call_budget,
-                         trusted, self.enforce_trust, self.ca_mode, self.cadata)
+                         trusted, self.enforce_trust, self.ca_mode, self.cadata, self.deadline)
 
 
 def trust_text(client: NsxClient) -> str:
@@ -782,9 +793,18 @@ class OpsApi:
                        for i in (a.get("resourceKey") or {}).get("resourceIdentifiers", [])
                        if (i.get("identifierType") or {}).get("name") == "NSX_CLUSTER_ID" and i.get("value")})
 
-    def resources(self, kind: str) -> List[dict]:
-        d = self.get(f"/api/resources?adapterKind={ADAPTER_KIND}&resourceKind={kind}&pageSize=5000")
-        return (d or {}).get("resourceList", [])
+    def resources(self, kind: str, page_size: int = 1000) -> List[dict]:
+        """Every object of this pack of one kind, page after page. A page that fails ends the list there (the
+        error is kept in `error`): the callers only read or delete what is listed, so a short list is safe."""
+        found: List[dict] = []
+        for page in range(1000):  # 1,000 pages of 1,000: a bound, not a limit an inventory reaches
+            d = self.get(f"/api/resources?adapterKind={ADAPTER_KIND}&resourceKind={kind}&pageSize={page_size}&page={page}")
+            rows = (d or {}).get("resourceList", [])
+            found.extend(rows)
+            total = ((d or {}).get("pageInfo") or {}).get("totalCount")
+            if not rows or len(rows) < page_size or (isinstance(total, int) and len(found) >= total):
+                break
+        return found
 
     def properties(self, resource_id: str) -> Dict[str, str]:
         d = self.get(f"/api/resources/{resource_id}/properties")
@@ -1074,6 +1094,7 @@ class Collector:
     def collect(self) -> None:
         started = time.time()
         cfg = self.cfg
+        cfg.deadline = time.monotonic() + CYCLE_DEADLINE_S if CYCLE_DEADLINE_S else None
         if not cfg.gm_hosts:
             self.result.with_error("No Global Manager address configured")
             return
@@ -1233,6 +1254,7 @@ class Collector:
 
         # -- step 3: federation object and pack self-health
         failed = sorted(f"{c.host}{p} ({why})" for c in self.clients for p, why in c.failed.items())
+        late = sorted(c.host for c in self.clients if c.deadline_hit)
         self.metrics(fed, {
             "global_managers_configured": len(cfg.gm_hosts),
             "global_managers_reachable": len(reachable),
@@ -1262,7 +1284,9 @@ class Collector:
         self.metrics(fed, self.rollups())
         self.metrics(fed, {"switchover_ready": ready})
         self.props(fed, {
-            "failed_calls": "; ".join(failed[:8]) + (f"; and {len(failed) - 8} more" if len(failed) > 8 else "") or "none",
+            "failed_calls": (f"not read to the end within {CYCLE_DEADLINE_S:.0f} s: {', '.join(late[:5])}; " if late else "")
+                            + ("; ".join(failed[:8]) + (f"; and {len(failed) - 8} more" if len(failed) > 8 else "")
+                               or ("" if late else "none")),
             "federation_id": self.fed_id,
             "global_manager_errors": "; ".join(
                 [f"{g['host']}: {g['error']}" for g in gms if not g["ok"]]
@@ -1278,13 +1302,18 @@ class Collector:
             "switchover_readiness": readiness,
         })
         self.publish_changes()
-        if self.over_budget:
+        if late:
+            self.event(fed, f"{len(late)} manager(s) were not read to the end within {CYCLE_DEADLINE_S:.0f} s "
+                       f"({', '.join(late[:5])}); the data of this cycle is partial. Check how fast these managers "
+                       "answer, or lower the API request timeout.", Criticality.WARNING, "managers_over_budget")
+        elif self.over_budget:
             self.event(fed, f"{self.over_budget} manager(s) used the whole API call budget; the data of this cycle is partial. "
                        "Raise the budget or narrow the collection.", Criticality.WARNING, "managers_over_budget")
         self.cache.put("counters", self.new_counters)
-        self.cache.save()
-        for c in self.clients:
-            c.close()
+        logger.info("cycle: mode %s, %.1f s, %d managers, %d calls, %d errors, %d gaps, %d over budget, %d out of time; %s",
+                    mode, time.time() - started, len(self.clients), sum(c.calls for c in self.clients),
+                    sum(c.errors for c in self.clients), len(failed), self.over_budget, len(late),
+                    "; ".join(f"{c.host}: {c.calls} calls, {c.errors} errors, {len(c.failed)} gaps" for c in self.clients))
 
     # -- change timeline
     def diff(self, cat: str, cur: Dict[str, Any], complete: bool,
@@ -2834,6 +2863,7 @@ def test(adapter_instance: AdapterInstance) -> TestResult:
 def collect(adapter_instance: AdapterInstance) -> CollectResult:
     with Timer(logger, "Collection"):
         result = CollectResult()
+        collector = None
         try:
             collector = Collector(adapter_instance, result)
             collector.collect()
@@ -2841,6 +2871,13 @@ def collect(adapter_instance: AdapterInstance) -> CollectResult:
             logger.error("Unexpected collection error")
             logger.exception(e)
             result.with_error("Unexpected collection error: " + repr(e))
+        finally:
+            if collector is not None:
+                # also after an error in the middle of a cycle: what the cycle learned (slow data, the change
+                # baseline, the rule clocks) is kept for the next one
+                collector.cache.save()
+                for c in collector.clients:
+                    c.close()
         return result
 
 

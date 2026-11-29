@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import sys
+import time
 
 import pytest
 
@@ -33,6 +34,9 @@ class FakeNsx:
         client.check_trust()
         with client._lock:  # the same bookkeeping as NsxClient.get
             client.requests += 1
+            if client.deadline is not None and client.deadline <= time.monotonic():
+                client.deadline_hit = client.budget_hit = True
+                raise nsxclient.DeadlineExceeded(client.host)
             if client.calls >= client.call_budget:
                 client.budget_hit = True
                 raise nsxclient.BudgetExceeded(client.host)
@@ -54,7 +58,6 @@ class FakeNsx:
             raise nsxclient.NsxError(404, path, "not in the fixture")
         answer = copy.deepcopy(answers[key])
         if key == "/api/v1/node/status":  # the clock of the manager: now, plus the offset a test gives it
-            import time
             answer["system_time"] = int(time.time() * 1000 + self.clock_ms.get(client.host, 0))
         return answer
 
