@@ -46,6 +46,11 @@ class BudgetExceeded(Exception):
     pass
 
 
+class DeadlineExceeded(BudgetExceeded):
+    """The cycle has no time left for this manager. Handled like a used budget: what was read is kept, the
+    cycle is reported as partial."""
+
+
 class CertificateNotTrusted(Exception):
     pass
 
@@ -141,6 +146,7 @@ class NsxClient:
         enforce_trust: bool = False,
         ca_mode: bool = False,
         cadata: str = "",
+        deadline: Optional[float] = None,
     ) -> None:
         self.host = host.strip()
         self._addr, self._port, self._netloc = split_hostport(self.host)
@@ -149,6 +155,8 @@ class NsxClient:
         self.calls = 0  # HTTP requests sent, retries included: what the budget counts
         self.requests = 0  # calls asked by the adapter, each counted once
         self.budget_hit = False
+        self.deadline = deadline  # time.monotonic() after which no call is sent in this cycle; None: no limit
+        self.deadline_hit = False
         self.throttled = 0
         self.errors = 0
         self.retried = 0
@@ -209,20 +217,28 @@ class NsxClient:
         delay = 1.0
         for attempt in range(4):
             with self._lock:
+                left = None if self.deadline is None else self.deadline - time.monotonic()
+                if left is not None and left <= 0:
+                    # a manager that answers, but slowly, cannot hold the cycle past its interval
+                    self.deadline_hit = self.budget_hit = True
+                    raise DeadlineExceeded(f"{self.host}: no time left in this cycle")
                 if self.calls >= self.call_budget:
                     self.budget_hit = True
                     raise BudgetExceeded(f"{self.host}: call budget {self.call_budget} used")
                 self.calls += 1
-            if self.transport_failures >= 3:
+                skipped = self.transport_failures >= 3
+            if skipped:
                 # a manager that keeps timing out is skipped for the rest of the cycle, so that it cannot
                 # hold the collection for the timeout of every remaining call
                 raise requests.ConnectionError(f"{self.host}: skipped after repeated timeouts in this cycle")
             try:
                 resp = self._session.get(
-                    f"https://{self._netloc}{path}", params=params, timeout=self.timeout
+                    f"https://{self._netloc}{path}", params=params,
+                    timeout=self.timeout if left is None else max(1.0, min(self.timeout, left))
                 )
                 if resp.status_code not in (429, 503):
-                    self.transport_failures = 0
+                    with self._lock:
+                        self.transport_failures = 0
             except (requests.Timeout, requests.ConnectionError):
                 with self._lock:
                     self.transport_failures += 1
@@ -303,7 +319,12 @@ class NsxClient:
             data = self.get(path, query)
             items.extend(data.get(key, []) or [])
             cursor = data.get("cursor")
-            if not cursor or len(items) >= max_items:
+            if not cursor:
+                return items
+            if len(items) >= max_items:
+                # more items exist than this client reads: the list is incomplete, which is a gap in the data,
+                # not an answer
+                self._failed(path, f"list cut at {len(items)} items")
                 return items
             query["cursor"] = cursor
 
