@@ -52,7 +52,10 @@ def test_a_released_pack_with_its_bundle_has_both_signatures_checked(tmp_path):
     assert r.returncode == 0, r.stderr
     assert [c.split()[0] for c in calls] == ["verify-blob", "verify"]
     assert "pack signature: verified" in r.stdout and f"adapter image signature: verified (ghcr.io/sorinplaton/nsxfederation@{DIGEST})" in r.stdout
-    assert all("release\\.yml@refs/tags/v[0-9]+" in c and "token.actions.githubusercontent.com" in c for c in calls)
+    for c in calls:  # the identity is the release workflow of a v* tag, and the issuer is exactly GitHub's
+        args = c.split()
+        assert "release\\.yml@refs/tags/v[0-9]+" in args[args.index("--certificate-identity-regexp") + 1]
+        assert args[args.index("--certificate-oidc-issuer") + 1] == "https://token.actions.githubusercontent.com"
 
 
 def test_a_released_pack_whose_pack_signature_fails_is_refused(tmp_path):
