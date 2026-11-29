@@ -821,13 +821,22 @@ son `.sigstore.json` doit être validé, sinon rien n'est installé ; pour cela,
 pack. Un pack sans bundle qui désigne l'image publiée (`sorinplaton/nsxfederation` sur ghcr.io ou Docker Hub)
 doit tout de même avoir une signature d'image validée : supprimer le bundle ne saute donc pas la vérification. Un
 pack qui désigne un autre registre (une construction locale, ou un pack réécrit par la variante avec registre
-interne) est installé avec un avis. Un `.sigstore.json` laissé à côté d'un pack réécrit fait échouer la vérification
-(`pack signature: FAILED`), car il signe le fichier d'origine : le sortir du dossier avant.
+interne) n'a aucune signature que le script puisse vérifier, et il est refusé : donner sa somme de contrôle au
+script avec `FEDMP_PAK_SHA256`, ou définir `FEDMP_VERIFY=0` en connaissance de cause (avant la version 1.14.0, un
+tel pack était installé avec un avis). Un `.sigstore.json` laissé à côté d'un pack réécrit fait échouer la
+vérification (`pack signature: FAILED`), car il signe le fichier d'origine : le sortir du dossier avant.
+
+Pour un pack construit par vous (Option B), enregistrer sa somme de contrôle à la fin de la construction et la
+donner au script :
+
+```bash
+export FEDMP_PAK_SHA256=$(sha256sum "$PAK" | cut -d' ' -f1)   # sur l'hôte de construction, juste après la construction
+```
 
 `FEDMP_VERIFY=1` exige la vérification de l'image pour tout pack, et `FEDMP_VERIFY=0` désactive la
 vérification. Celle-ci utilise `cosign` s'il est installé, sinon l'image cosign via Docker.
 `FEDMP_PAK_SHA256=<sha256>` exige en plus que le fichier ait cette somme de contrôle, quelle que soit la valeur de
-`FEDMP_VERIFY` : l'utiliser pour un pack réécrit, dont vous avez enregistré vous-même la somme de contrôle
+`FEDMP_VERIFY` : l'utiliser pour un pack réécrit ou construit par vous, dont vous avez enregistré vous-même la somme de contrôle
 ([INSTALL-ENTERPRISE.fr.md](INSTALL-ENTERPRISE.fr.md), étape 7). `FEDMP_RELEASE=<version>` (par exemple
 `FEDMP_RELEASE=1.13.7`) n'accepte que les signatures de cette version : une version signée plus ancienne est
 refusée. Les vérifications de signature ont besoin des services Sigstore (`tuf-repo-cdn.sigstore.dev`,
