@@ -71,7 +71,7 @@ runs:
         echo "digest=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')" >> "$GITHUB_OUTPUT"
         echo "registry=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^REGISTRY=//p')" >> "$GITHUB_OUTPUT"
 
-    - name: Scan the adapter image (Trivy)
+    - name: Scan the adapter image and write its SBOM (Trivy)
       shell: bash
       env:
         TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
@@ -85,15 +85,11 @@ runs:
         T="docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $C:/root/.cache -v $PWD/pack/build:/out $TRIVY"
         $T image --quiet --scanners vuln --format table --output "/out/NSXFederation_$V.trivy.txt" "$IMG"
         $T image --quiet --scanners vuln --format json --output "/out/NSXFederation_$V.trivy.json" "$IMG"
-        echo "Full report: NSXFederation_$V.trivy.txt. Gate: CRITICAL with a fix available."
-        $T image --quiet --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMG"
-
-    - name: SBOM of the adapter image (CycloneDX)
-      shell: bash
-      run: |
-        pip install --quiet --require-hashes -r .github/ci-requirements.txt
-        cyclonedx-py requirements pack/image-requirements.txt --of JSON \
-          -o "pack/build/NSXFederation_${{ steps.v.outputs.version }}.sbom.cdx.json"
+        # The SBOM is read from the image itself, so it lists what ships: the Python packages and the OS packages
+        # of the base (before 1.14.1 it was written from pack/image-requirements.txt, Python packages only).
+        $T image --quiet --format cyclonedx --output "/out/NSXFederation_$V.sbom.cdx.json" "$IMG"
+        echo "Full report: NSXFederation_$V.trivy.txt. Gate: HIGH or CRITICAL with a fix available."
+        $T image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMG"
 
     - name: Pack image (the .pak in a FROM scratch image)
       id: k

@@ -2,7 +2,7 @@ name: release
 # Git is the single source of truth: a tag v* builds the pack and the adapter image from that tag and publishes them.
 #
 # build   (pull requests): the same build against a throwaway registry, read-only token, nothing pushed or signed.
-#         Shows that the pack still builds and that the adapter image has no CRITICAL vulnerability with a fix.
+#         Shows that the pack still builds and that the adapter image has no HIGH or CRITICAL vulnerability with a fix.
 # release (tags v*): runs in the environment "release", which waits for the maintainer's approval and alone holds
 #         DOCKERHUB_TOKEN. Builds, pushes to ghcr.io, signs keyless (Sigstore: the certificate names this workflow and
 #         the tag), attests the build provenance (SLSA) and the SBOM, copies both images byte for byte to Docker Hub
@@ -35,7 +35,7 @@ jobs:
       contents: read
     services:
       registry:
-        image: registry:2
+        image: registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
         ports: ["5000:5000"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
