@@ -189,6 +189,8 @@ ends, stops and starts the NSX Federation accounts, and deletes the definitions 
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
+# a released pack is checked by its signatures; a pack you built yourself by the checksum you give
+export FEDMP_PAK_SHA256=$(sha256sum pack/build/NSXFederation_<version>.pak | cut -d' ' -f1)
 install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # then upload the file in the UI as it says
 ```
 
@@ -210,7 +212,8 @@ test suite injects them one at a time and 85 of the 87 alert definitions fire
 
 ## Support
 
-There is no SLA, and Broadcom support does not cover this pack. Report bugs and ask questions in the
+There is no SLA, and Broadcom support does not cover this pack. [SUPPORT.md](SUPPORT.md) says which releases get
+fixes, what was tested with which versions, and what to expect. Report bugs and ask questions in the
 [GitHub issues](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/issues), with the output of
 `install/diagnostics.py`. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes. Known
 findings of the adapter image without a fixed version are listed in SECURITY.md and in the Trivy report of each
