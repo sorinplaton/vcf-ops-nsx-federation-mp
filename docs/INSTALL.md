@@ -785,7 +785,7 @@ that. A pack without the bundle that names the release image (`sorinplaton/nsxfe
 Hub) must still have a verified image signature, so deleting the bundle does not skip the check. A pack that names
 another registry (a build of your own, or one rewritten by the mirror variant) has no signature the script can
 check, and it is refused: give the script its checksum with `FEDMP_PAK_SHA256`, or set `FEDMP_VERIFY=0` on
-purpose (before 1.14.1 such a pack was installed with a notice). A `.sigstore.json` left next to a rewritten pack
+purpose (before 1.14.0 such a pack was installed with a notice). A `.sigstore.json` left next to a rewritten pack
 makes the check fail (`pack signature: FAILED`), because it signs the original file: move it out of the folder
 first.
 

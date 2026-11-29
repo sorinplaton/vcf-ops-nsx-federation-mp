@@ -362,7 +362,7 @@ for example JFrog Xray on the remote repository or on `vcfops-approved`. What to
 - The adapter image is a Wolfi base with Python 3.11 and the packages of the SDK (Debian 12 up to release 1.13.6).
   Its SBOM comes with the image as a signed attestation (step 4) and as a file on the GitHub release
   (`NSXFederation_<version>.sbom.cdx.json`). The release also carries the project's own Trivy report
-  (`NSXFederation_<version>.trivy.txt`): the release build stops on a HIGH or CRITICAL vulnerability that has a fix (CRITICAL only up to 1.14.0). The
+  (`NSXFederation_<version>.trivy.txt`): the release build stops on a HIGH or CRITICAL vulnerability that has a fix (CRITICAL only up to 1.13.7). The
   scan of the 1.13.7 build found no vulnerability; releases up to 1.13.6 carry about a hundred HIGH or CRITICAL
   findings of the Debian base without a fixed version, as [SECURITY.md](../SECURITY.md) explains.
 
@@ -511,7 +511,7 @@ install/install_unsigned.sh NSXFederation_${V}_site.pak   # checks again, switch
 ```
 
 With neither `FEDMP_PAK_SHA256` nor `FEDMP_VERIFY=1` set, the script refuses the rewritten pack: it has no
-signature bundle next to it and names your registry, so nothing proves what it is (before 1.14.1 it was installed
+signature bundle next to it and names your registry, so nothing proves what it is (before 1.14.0 it was installed
 with a notice).
 
 ## Upgrade to a new release

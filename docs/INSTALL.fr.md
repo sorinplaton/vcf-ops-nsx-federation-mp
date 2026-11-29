@@ -822,7 +822,7 @@ pack. Un pack sans bundle qui désigne l'image publiée (`sorinplaton/nsxfederat
 doit tout de même avoir une signature d'image validée : supprimer le bundle ne saute donc pas la vérification. Un
 pack qui désigne un autre registre (une construction locale, ou un pack réécrit par la variante avec registre
 interne) n'a aucune signature que le script puisse vérifier, et il est refusé : donner sa somme de contrôle au
-script avec `FEDMP_PAK_SHA256`, ou définir `FEDMP_VERIFY=0` en connaissance de cause (avant la version 1.14.1, un
+script avec `FEDMP_PAK_SHA256`, ou définir `FEDMP_VERIFY=0` en connaissance de cause (avant la version 1.14.0, un
 tel pack était installé avec un avis). Un `.sigstore.json` laissé à côté d'un pack réécrit fait échouer la
 vérification (`pack signature: FAILED`), car il signe le fichier d'origine : le sortir du dossier avant.
 

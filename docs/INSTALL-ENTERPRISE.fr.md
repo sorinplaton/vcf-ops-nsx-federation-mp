@@ -385,7 +385,7 @@ Résultats attendus :
   1.13.6). Son SBOM accompagne l'image sous forme d'attestation signée (étape 4) et figure en fichier dans la
   version GitHub (`NSXFederation_<version>.sbom.cdx.json`). La version contient aussi le rapport Trivy du projet
   (`NSXFederation_<version>.trivy.txt`) : la construction de la version s'arrête sur une vulnérabilité HIGH ou
-  CRITICAL qui a un correctif (CRITICAL seulement jusqu'à la version 1.14.0). L'analyse du build 1.13.7 n'a trouvé aucune vulnérabilité ; les versions jusqu'à 1.13.6 portent
+  CRITICAL qui a un correctif (CRITICAL seulement jusqu'à la version 1.13.7). L'analyse du build 1.13.7 n'a trouvé aucune vulnérabilité ; les versions jusqu'à 1.13.6 portent
   une centaine de vulnérabilités HIGH ou CRITICAL de la base Debian sans version corrigée, comme l'explique
   [SECURITY.md](../SECURITY.md).
 
@@ -544,7 +544,7 @@ install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, t�
 
 Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, le script refuse le pack réécrit : il n'a pas de
 bundle de signature à côté de lui et désigne votre registre, donc rien ne prouve ce qu'il est (avant la version
-1.14.1, il était installé avec un avis).
+1.14.0, il était installé avec un avis).
 
 ## Mise à niveau vers une nouvelle version
 
