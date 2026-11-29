@@ -340,6 +340,7 @@ The federation object carries these metrics and properties:
 | NSX API calls without an answer (property) | Manager, call and HTTP status (or error type) of the failed calls. The first 8 are listed, with a count of the others |
 | NSX API calls retried after a timeout | A call is retried once after a timeout or a dropped connection |
 | Global Managers not collected | Address and reason: not reachable, certificate not trusted, or another federation. A Global Manager known from an earlier cycle (or, after a restart of the adapter container, from VCF Operations) that does not answer, or that answers for another federation, reads 0 on its metric "Reachable" |
+| Managers that used their call budget | Managers whose collection stopped before its end in the last cycle: the call budget was used, or the time limit of the cycle was reached (see below). The data of the cycle is partial, and the alert "NSX Federation collection is partial" is open |
 | Collection mode | `normal`, or `degraded` with the reason (no Global Manager answers, none is active, or the active one did not return its locations) and the source of the location list (the cache or VCF Operations) |
 
 A location outside the known span of a policy is not asked for its statistics. When the span is not known yet,
@@ -357,6 +358,24 @@ HTTP 403 on a call points to missing rights of the account. A Local Manager is r
 cluster status call fails and at least half of its calls fail (HTTP 401, 403, 5xx or timeouts). A manager
 whose requests time out or stay throttled (HTTP 429 or 503 after the retries) three times in a row is skipped
 for the rest of the cycle.
+
+**Time limit of a cycle.** From 270 seconds after the start of a cycle, no further NSX call is sent, and a call
+in progress waits no longer than the time left. Without that limit, a manager that answers, but slowly, could hold
+a cycle past the 5-minute collection interval: the circuit breaker above only counts failures. What was read
+before the limit is sent; the managers that were not read to the end are counted in "Managers that used their call
+budget" and named at the start of the property "NSX API calls without an answer" (`not read to the end within
+270 s: <manager>`). A cycle that reaches the limit is not complete, so no stale object is deleted in it. The
+environment variable `FEDMP_CYCLE_DEADLINE_S` of the adapter container changes the limit, and `0` turns it off;
+it is not an account setting. The limit has been tested with the test suite only, not yet against a slow NSX
+manager in a lab.
+
+**A list that is cut.** A list call follows the NSX cursor to its end, up to 50,000 items. A longer list is cut
+there and reported as a call without an answer (`list cut at 50000 items`), so the cycle is not taken for
+complete.
+
+**The adapter's own log.** At the end of each cycle the adapter writes one INFO line to its log on the cloud proxy
+(the log of the adapter container of the pack): collection mode, duration, and per manager the calls, errors and calls
+without an answer.
 
 A call that fails in every cycle, for example one endpoint that a custom NSX role does not allow, keeps the
 "data gaps" alert open and makes every cycle incomplete, so stale objects are never deleted (see "Objects that no
