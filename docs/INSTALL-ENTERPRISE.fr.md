@@ -384,8 +384,8 @@ Résultats attendus :
 - L'image de l'adaptateur est une base Wolfi avec Python 3.11 et les paquets du SDK (Debian 12 jusqu'à la version
   1.13.6). Son SBOM accompagne l'image sous forme d'attestation signée (étape 4) et figure en fichier dans la
   version GitHub (`NSXFederation_<version>.sbom.cdx.json`). La version contient aussi le rapport Trivy du projet
-  (`NSXFederation_<version>.trivy.txt`) : la construction de la version s'arrête sur une vulnérabilité CRITICAL qui
-  a un correctif. L'analyse du build 1.13.7 n'a trouvé aucune vulnérabilité ; les versions jusqu'à 1.13.6 portent
+  (`NSXFederation_<version>.trivy.txt`) : la construction de la version s'arrête sur une vulnérabilité HIGH ou
+  CRITICAL qui a un correctif (CRITICAL seulement jusqu'à la version 1.13.7). L'analyse du build 1.13.7 n'a trouvé aucune vulnérabilité ; les versions jusqu'à 1.13.6 portent
   une centaine de vulnérabilités HIGH ou CRITICAL de la base Debian sans version corrigée, comme l'explique
   [SECURITY.md](../SECURITY.md).
 
@@ -542,8 +542,9 @@ install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se 
 install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, téléversement dans l'interface, désactive, redémarre
 ```
 
-Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, rien n'est vérifié : le pack réécrit n'a pas de
-bundle de signature à côté de lui, et il est installé avec un avis.
+Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, le script refuse le pack réécrit : il n'a pas de
+bundle de signature à côté de lui et désigne votre registre, donc rien ne prouve ce qu'il est (avant la version
+1.14.0, il était installé avec un avis).
 
 ## Mise à niveau vers une nouvelle version
 
@@ -649,7 +650,7 @@ par une autorité de test, avec skopeo 1.25.1 et cosign 2.4.1 :
 - Le pack extrait de l'image du pack dans Artifactory, somme de contrôle OK, et réécrit avec `repack.py` vers le
   dépôt local.
 - La version `v1.13.5`, la première avec des attestations, via l'Artifactory du lab (JFrog Container Registry
-  7.161.26 sur `https://10.0.6.28`, dépôt distant Docker Hub) : signatures sans clé des deux images et attestation
+  7.161.26, dépôt distant Docker Hub) : signatures sans clé des deux images et attestation
   SBOM signée (46 composants) vérifiées via Artifactory, et provenance de construction de la copie Docker Hub
   vérifiée avec `gh attestation verify`.
 - Docker seul, avec Docker Engine 29.6.2 et le magasin d'images containerd : les deux images `v1.13.5` récupérées
