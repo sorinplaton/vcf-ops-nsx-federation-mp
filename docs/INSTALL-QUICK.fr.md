@@ -27,7 +27,7 @@ Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms da
 ```bash
 ART=artifactory.example.com
 APPROVED=vcfops-approved
-RELEASE=1.14.0                       # ou 1.13.6, la dernière sur Debian 12
+RELEASE=1.14.1                       # ou 1.13.6, la dernière sur Debian 12
 
 docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
 docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
@@ -35,7 +35,7 @@ rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
 (cd pak && sha256sum -c SHA256SUMS)
 ```
 
-Résultat attendu : `NSXFederation_1.14.0.pak: OK`. Le digest affiché par `docker pull` doit être le digest de
+Résultat attendu : `NSXFederation_1.14.1.pak: OK`. Le digest affiché par `docker pull` doit être le digest de
 l'image du pack indiqué dans les notes de version. Avec `RELEASE=1.13.6`, le pack est `NSXFederation_1.13.0.pak` :
 utiliser ce nom dans les commandes ci-dessous.
 
@@ -47,14 +47,14 @@ Le pack publié indique au proxy cloud de récupérer l'image de l'adaptateur su
 cette adresse par celle de votre dépôt et laisse le digest de l'image tel quel.
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.0/tools/repack.py
-cp pak/NSXFederation_1.14.0.pak NSXFederation_1.14.0_site.pak
-python3 repack.py NSXFederation_1.14.0_site.pak $ART $APPROVED/nsxfederation
-sha256sum NSXFederation_1.14.0_site.pak      # à enregistrer avec le changement
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.1/tools/repack.py
+cp pak/NSXFederation_1.14.1.pak NSXFederation_1.14.1_site.pak
+python3 repack.py NSXFederation_1.14.1_site.pak $ART $APPROVED/nsxfederation
+sha256sum NSXFederation_1.14.1_site.pak      # à enregistrer avec le changement
 ```
 
 Résultat attendu : `REGISTRY=artifactory.example.com`, `REPOSITORY=/vcfops-approved/nsxfederation`, et une ligne
-`DIGEST` égale au digest de l'image de l'adaptateur indiqué dans les notes de version. `NSXFederation_1.14.0_site.pak` est le
+`DIGEST` égale au digest de l'image de l'adaptateur indiqué dans les notes de version. `NSXFederation_1.14.1_site.pak` est le
 fichier à installer.
 
 ## 3. Permettre au proxy cloud de récupérer l'image
@@ -84,7 +84,7 @@ cette étape après l'un ou l'autre.
 1. Ouvrez la console d'administration, `https://<vcf-operations>/admin`. Sous Administrator Settings, Security
    Settings, activez « Allow unsigned PAK installation ».
 2. Ouvrez l'interface du produit. Sous Administration, Integrations, Repository, ajoutez un pack.
-3. Lancez `sha256sum` sur `NSXFederation_1.14.0_site.pak` et comparez le résultat à la valeur enregistrée à
+3. Lancez `sha256sum` sur `NSXFederation_1.14.1_site.pak` et comparez le résultat à la valeur enregistrée à
    l'étape 2. Choisissez ensuite ce fichier. Cochez « install even if already installed » et « Ignore the PAK
    file signature checking ».
 4. Envoyez le fichier, acceptez l'avertissement sur le fichier non signé et attendez la fin de l'installation.
