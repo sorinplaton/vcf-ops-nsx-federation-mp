@@ -47,14 +47,13 @@ Two values change meaning slightly on the new replication path:
   `LM_2_GM_ONBOARD_CONFIG`, `GM_2_LM`, `LM_2_GM_NOTIFICATION`). "Replication flows in error" counts the flows whose
   status is `ERROR` or `DISCONNECTED`, and every flow of a location that `/api/v1/sites/status` shows disconnected.
 
-## What is still temporary
+## The test data of the new calls
 
-`tests/fixtures/policy_rtep_temporary.json` is not a recording. It holds the answers of the new calls built from
-the example responses of the NSX 9.1.0 API reference, with the values of the lab recording of 1.13
-(`tests/fixtures/federation.json`). The reference's own example of the flow details does not match its schema
-(`monitoring_info` and `queue_info` in the example, `flow_info` and `queue_infos` in the schema); the adapter reads
-both. Step 2 below replaces this file with a recording, `tests/fixtures/policy_rtep_recorded.json`, which the tests
-read when it exists.
+`tests/fixtures/policy_rtep_recorded.json` is the recording of step 2.4, made in the lab on NSX 9.1.1 and anonymised
+like `tests/fixtures/federation.json`. It replaced `policy_rtep_temporary.json`, which held answers built from the
+example responses of the NSX 9.1.0 API reference and was used until the lab run. The reference's own example of the
+flow details does not match its schema (`monitoring_info` and `queue_info` in the example, `flow_info` and
+`queue_infos` in the schema); the adapter reads both.
 
 The CaSA and suite API calls of the install scripts are tested against a fake; the calls themselves come from the
 CaSA API guide of the appliance and were run in the lab (see "Findings of the lab run").

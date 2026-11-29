@@ -1,5 +1,5 @@
 """Record, from a live NSX federation, the answers of the calls that 1.14.0 adds, anonymised the way
-tests/fixtures/federation.json is, so that the recording replaces tests/fixtures/policy_rtep_temporary.json.
+tests/fixtures/federation.json is, as tests/fixtures/policy_rtep_recorded.json, the data of tests/test_policy_rtep.py.
 
 Run it like tools/localrun.py (in the tooling image, from the repository root, read-only account is enough):
   docker run --rm --network host -v $PWD:/work -e GM_HOSTS=gm1.example.com,gm2.example.com \\

@@ -57,8 +57,9 @@ same alert, symptom and recommendation definitions, account collecting with ever
   the end of an install), and stop and start the NSX Federation accounts, which VCF Operations leaves FAILED
   after an install.
 - Tests: the Policy RTEP path, its fallback and the flow-details path; the install steps around the UI upload. The
-  test data of the new calls is the lab recording `tests/fixtures/policy_rtep_recorded.json` once committed, and
-  until then `tests/fixtures/policy_rtep_temporary.json`, built from the examples of the NSX 9.1.0 API reference.
+  test data of the new calls is the lab recording `tests/fixtures/policy_rtep_recorded.json` (NSX 9.1.1,
+  anonymised). It replaced, after the first build of 1.14.0, the temporary data built from the examples of the NSX
+  9.1.0 API reference.
   One test changed: `test_flow_latency_is_kept_when_the_replication_status_call_fails` now expects the flows of a
   location covered by the flow details to come from them.
 - Release workflow: `latest` on Docker Hub moves to a stable release that is the highest one, with the same
