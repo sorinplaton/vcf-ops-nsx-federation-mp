@@ -1,11 +1,9 @@
 """1.14.0: the inter-site (RTEP) data from the Policy API with the Manager API as the fallback, and the replication of
 each location from the flow details with the replication status call as the fallback.
 
-TEMPORARY DATA: the Policy and flow-details answers come from tests/fixtures/policy_rtep_temporary.json, which is
-built from the example responses of the NSX 9.1.0 API reference, not recorded. Step 2 of docs/BETA-LAB.md replaces
-it with tests/fixtures/policy_rtep_recorded.json, recorded in the lab with tools/record_fixture.py: these tests read
-that file when it exists, find the IDs they need in it, and take their expected values from the data, so that they
-pass unchanged on the recording."""
+The Policy and flow-details answers come from tests/fixtures/policy_rtep_recorded.json, recorded in the lab
+(NSX 9.1.1) with tools/record_fixture.py and anonymised like tests/fixtures/federation.json. The tests find the IDs
+they need in it and take their expected values from the data."""
 import copy
 import json
 import os
@@ -18,9 +16,7 @@ import nsxclient
 from conftest import GM_HOSTS, ROOT, run
 from test_alerts_fire import Clock, cycles
 
-_RECORDED = os.path.join(ROOT, "tests", "fixtures", "policy_rtep_recorded.json")
-_TEMPORARY = os.path.join(ROOT, "tests", "fixtures", "policy_rtep_temporary.json")
-TEMPORARY = json.load(open(_RECORDED if os.path.exists(_RECORDED) else _TEMPORARY))
+RECORDED = json.load(open(os.path.join(ROOT, "tests", "fixtures", "policy_rtep_recorded.json")))
 LEP = "/policy/api/v1/infra/sites/default/enforcement-points/default"
 FLOWS = "/global-manager/api/v1/observability/flow-details"
 GM = GM_HOSTS[0]
@@ -31,13 +27,13 @@ EDGE_A = "0c93aefb-3c4d-45cd-4e06-3a368184f76a"  # transport node ID of edge-wld
 
 def pnode(tn=EDGE_A, host=LM_A, ec=EC_A):
     """The Policy edge node ID of a transport node, from the Policy edge-node list of the data."""
-    nodes = TEMPORARY[host][f"{LEP}/edge-clusters/{ec}/edge-nodes?page_size=500"]["results"]
+    nodes = RECORDED[host][f"{LEP}/edge-clusters/{ec}/edge-nodes?page_size=500"]["results"]
     return next(n["id"] for n in nodes if n["edge_transport_node_uuid"] == tn)
 
 
 def flows_of(site):
     """The flows of the flow details of the data that touch a location (by site path)."""
-    return [f for f in TEMPORARY[GM][FLOWS]["flow_info"] if site in (f["cross_site_flow_info"].get("from_site_path"),
+    return [f for f in RECORDED[GM][FLOWS]["flow_info"] if site in (f["cross_site_flow_info"].get("from_site_path"),
                                                                      f["cross_site_flow_info"].get("to_site_path"))
             and f.get("flow_type") in ("GM_TO_LM", "LM_TO_GM")]
 D = alert_engine.defs()
@@ -54,10 +50,9 @@ def clock(monkeypatch):
 
 
 def policy_answers(nsx, flows=False, policy=True):
-    """Add the answers of the data: the Manager inter-site answers recorded with them (a recording has them, the
-    temporary data does not), the Policy RTEP answers when `policy`, and the flow details and /api/v1/sites/status of
-    the Global Manager when `flows`."""
-    for host, calls in TEMPORARY.items():
+    """Add the answers of the recording: the Manager inter-site answers recorded with the Policy ones, the Policy RTEP
+    answers when `policy`, and the flow details and /api/v1/sites/status of the Global Manager when `flows`."""
+    for host, calls in RECORDED.items():
         if host.startswith("_"):
             continue
         for path, answer in calls.items():
@@ -238,7 +233,7 @@ def test_replication_comes_from_the_flow_details_when_they_cover_the_location(ns
     seen = spy(nsx)
     r = run()
     import adapter
-    summary = adapter.flow_summary(TEMPORARY[GM][FLOWS])
+    summary = adapter.flow_summary(RECORDED[GM][FLOWS])
     for name, lo in r["location"].items():
         m, p = lo["m"], lo["p"]
         flows = flows_of(lo["p"]["site_path"])
@@ -296,7 +291,7 @@ def test_a_location_the_flow_details_do_not_cover_falls_back_to_the_replication_
 
 def test_the_spelling_of_the_api_reference_example_is_read_too(nsx):
     import adapter
-    flows = TEMPORARY[GM][FLOWS]["flow_info"]
+    flows = RECORDED[GM][FLOWS]["flow_info"]
     example = {"monitoring_info": [dict({k: v for k, v in f.items() if k != "queue_infos"}, queue_info=f["queue_infos"])
                                    for f in flows]}
     assert adapter.flow_summary(example) == adapter.flow_summary({"flow_info": flows})
