@@ -2,6 +2,16 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## Unreleased
+
+Docs and tests only; no change to the pack or the adapter image.
+
+- `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the stricter signature check of a
+  rewritten pack, the new NSX calls, the two values that change meaning, the new properties, the time limit of a
+  cycle, the rollback).
+- Tests: `install/diagnostics.py` runs end to end against the fake Suite API: it sends no change, writes no
+  credential to its report, reads every page of open alerts and names the problems it finds.
+
 ## 1.14.2 (2026-11-30)
 
 Pack version 1.14.2. The adapter code, the object model and the alert, symptom and recommendation definitions are

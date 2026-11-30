@@ -43,6 +43,8 @@ class Suite:
         self.properties = {}  # resource id -> {name: value}
         self.groups, self.policies, self.plugins, self.templates, self.rules = [], [], [], [], []
         self.group_policy = {}  # group id -> policy id
+        self.stats, self.collectors, self.accounts, self.open_alerts = {}, [], [], []
+        self.last_params = None
         self.fail_delete, self.fail_assign = set(), False
         self.calls, self.verify = [], None
         self.next_id = 0
@@ -62,8 +64,8 @@ class Suite:
                 assert url.startswith(BASE), url
                 return url[len(BASE):]
 
-            def post(self, url, json=None, timeout=None):
-                suite.verify = self.verify
+            def post(self, url, json=None, timeout=None, params=None):
+                suite.verify, suite.last_params = self.verify, params
                 if self._path(url) == "/api/auth/token/acquire":
                     return Resp(200, {"token": "t"})
                 return self.request("POST", url, json=json)
@@ -99,7 +101,13 @@ class Suite:
         if path == "/api/recommendations":
             return {"recommendations": self.recs}
         if path == "/api/resources":
-            return self._page(self.resources.get(params.get("resourceKind"), []), params, "resourceList")
+            kind = params.get("resourceKind")
+            items = self.resources.get(kind, []) if kind else [r for rs in self.resources.values() for r in rs]
+            return self._page(items, params, "resourceList")
+        if path.startswith("/api/resources/") and path.endswith("/stats/latest"):
+            rid = path.split("/")[3]
+            return {"values": [{"stat-list": {"stat": [{"statKey": {"key": k}, "data": [v]}
+                                                        for k, v in self.stats.get(rid, {}).items()]}}]}
         if path.startswith("/api/resources/groups/"):
             gid = path.rsplit("/", 1)[1]
             return {"id": gid, "policy": self.group_policy.get(gid)}
@@ -116,6 +124,14 @@ class Suite:
             return {"notificationTemplates": self.templates}
         if path == "/api/notifications/rules":
             return self._page(self.rules, params, "rules")
+        if path == "/api/versions/current":
+            return {"releaseName": "VCF Operations 9.1.2", "major": 9, "minor": 1, "minorMinor": 2, "buildNumber": 1}
+        if path == "/api/solutions":
+            return {"solution": [{"id": "iSDK_NSXFederation", "version": "1.14.2"}]}
+        if path == "/api/collectors":
+            return {"collector": self.collectors}
+        if path == "/api/adapters":
+            return {"adapterInstancesInfoDto": self.accounts}
         raise AssertionError(f"unexpected GET {path}")
 
     def write(self, method, path, body):
@@ -140,10 +156,13 @@ class Suite:
                 return Resp(201, body)
             self.rules = [body if r["id"] == body["id"] else r for r in self.rules]
             return Resp(200, body)
+        if path == "/api/alerts/query" and method == "POST":  # a query: reads, changes nothing
+            page = int((self.last_params or {}).get("page", 0))
+            return Resp(200, self._page(self.open_alerts, {"page": page, "pageSize": 1000}, "alerts"))
         raise AssertionError(f"unexpected {method} {path}")
 
     def writes(self):
-        return [c for c in self.calls if c[0] != "GET"]
+        return [c for c in self.calls if c[0] != "GET" and c[1] != "/api/alerts/query"]
 
 
 @pytest.fixture
@@ -156,7 +175,7 @@ def suite(monkeypatch):
     monkeypatch.delenv("OPS_CA", raising=False)
 
     def run(name, *args):
-        for m in ("cleanup_content", "federation_groups", "notification_rules"):
+        for m in ("cleanup_content", "federation_groups", "notification_rules", "diagnostics"):
             sys.modules.pop(m, None)
         mod = importlib.import_module(name)
         monkeypatch.setattr(mod.requests, "Session", fake.session())
@@ -372,6 +391,41 @@ def test_a_rule_is_refused_without_its_outbound_template_or_group_or_when_it_is_
     fake.rules = [{"id": "r1", "name": "NSX Federation - mail"}, {"id": "r2", "name": "NSX Federation - mail"}]
     assert "2 notification rules are named" in run("notification_rules", "--outbound", "mail")
     assert fake.writes() == []
+
+
+# ---- diagnostics.py: reads only, and holds no credential
+def test_diagnostics_reads_only_writes_no_credential_and_names_the_problems(suite, tmp_path, capsys):
+    fake, run = suite
+    fed = {"identifier": "fed-1", "resourceKey": {"name": "NSX Federation lab", "resourceKindKey": "federation"},
+           "resourceStatusStates": [{"resourceStatus": "DATA_RECEIVING", "resourceState": "STARTED"}]}
+    stale = [{"identifier": f"e{i}", "resourceKey": {"name": f"edge {i}", "resourceKindKey": "edge_node"},
+              "resourceStatusStates": [{"resourceStatus": "NO_DATA_RECEIVING"}]} for i in range(3)]
+    account = {"identifier": "acc-1", "resourceKey": {"name": "NSX Federation - gm", "resourceKindKey": "NSXFederation_adapter_instance"},
+               "resourceStatusStates": [{"resourceStatus": "DATA_RECEIVING", "resourceState": "STARTED"}]}
+    fake.resources = {"federation": [fed], "edge_node": stale, "NSXFederation_adapter_instance": [account]}
+    fake.properties["fed-1"] = {"collection_mode": "normal", "failed_calls": "gm-a /api/v1/x (HTTP 500)",
+                                "global_manager_errors": "none", "vcf_operations_api": "ok", "federation_id": "fid-1"}
+    fake.stats["fed-1"] = {"collection|data_gaps": 2.0, "collection|api_calls": 40.0}
+    fake.collectors = [{"id": 2, "name": "cp-1", "state": "UP", "type": "CLOUD_PROXY", "hostName": "cp-1.example.test"}]
+    fake.accounts = [{"id": "acc-1", "collectorId": 2, "monitoringInterval": 5, "lastCollected": 1,
+                      "credentialInstanceId": "cred-9", "messageFromAdapterInstance": "",
+                      "resourceKey": {"name": "NSX Federation - gm", "resourceIdentifiers": [
+                          {"identifierType": {"name": "gm_hosts"}, "value": "gm-a.example.test,gm-b.example.test"},
+                          {"identifierType": {"name": "call_budget"}, "value": "2000"}]}}]
+    fake.open_alerts = [{"alertDefinitionName": f"alert {i}", "alertLevel": "WARNING", "resourceId": "fed-1",
+                         "startTimeUTC": i} for i in range(1200)]  # two pages
+    out = tmp_path / "diag.json"
+    assert run("diagnostics", "--out", str(out)) == 0
+    assert fake.writes() == []  # only GETs and the alert query
+    text = out.read_text()
+    assert "secret" not in text and "cred-9" not in text and "password" not in text.lower()
+    report = json.loads(text)
+    assert report["pack"]["version"] == "1.14.2" and len(report["open_alerts"]) == 1200
+    assert report["accounts"][0]["settings"] == {"gm_hosts": "gm-a.example.test,gm-b.example.test", "call_budget": "2000"}
+    assert report["objects_without_data"] == {"edge_node": 3}
+    printed = capsys.readouterr().out
+    for part in ("last collected", "3 object(s) of the pack receive no data", "2 NSX API calls without an answer"):
+        assert part in printed
 
 
 # ---- the adapter image
