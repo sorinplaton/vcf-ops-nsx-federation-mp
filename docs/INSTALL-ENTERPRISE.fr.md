@@ -40,9 +40,9 @@ Trois éléments sont publiés pour chaque version :
 Les deux images sont octet pour octet celles de `ghcr.io/sorinplaton/`, avec les mêmes digests.
 
 Le numéro de version publiée et la version du pack sont deux numéros distincts. La version publiée (le tag Git,
-`1.14.1`) change à chaque publication ; la version du pack (dans `pack/manifest.txt` et dans le nom de fichier,
-`NSXFederation_1.14.1.pak`) ne change que lorsque le contenu du pack change : modèle d'objets, alertes, tableaux de
-bord, code de l'adaptateur. La version 1.14.1 a la version de pack 1.14.1. Les versions `1.13.1` à `1.13.7` ont
+`1.14.2`) change à chaque publication ; la version du pack (dans `pack/manifest.txt` et dans le nom de fichier,
+`NSXFederation_1.14.2.pak`) ne change que lorsque le contenu du pack change : modèle d'objets, alertes, tableaux de
+bord, code de l'adaptateur. La version 1.14.2 a la version de pack 1.14.2. Les versions `1.13.1` à `1.13.7` ont
 changé la construction, la signature et la documentation : elles livrent donc toutes un pack qui indique 1.13.0. Le
 fichier n'est pas le même dans chacune d'elles : `1.13.5` a reconstruit l'image de l'adaptateur avec des dépendances
 vérifiées par empreinte, et son pack désigne donc un autre digest d'adaptateur que le pack de `1.13.3`. Identifier
@@ -231,7 +231,7 @@ sudo dnf install -y skopeo python3 unzip curl
 sudo rpm -ivh https://github.com/sigstore/cosign/releases/download/v2.4.1/cosign-2.4.1-1.x86_64.rpm
 
 # repack.py, le seul fichier du dépôt dont ce mode a besoin, depuis le tag de la version
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.1/tools/repack.py
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.2/tools/repack.py
 ```
 
 **Docker au lieu de skopeo et cosign.** Beaucoup de sites autorisent Docker sur un hôte mais pas de paquets
@@ -278,7 +278,7 @@ enregistré :
 ART=artifactory.example.com          # nom d'hôte d'Artifactory, avec :port s'il n'écoute pas sur 443
 HUB=dockerhub-remote                 # clé du dépôt distant Docker Hub
 APPROVED=vcfops-approved             # clé du dépôt local de l'étape 1
-RELEASE=1.14.1                       # version à installer : le tag de la version GitHub sans le v
+RELEASE=1.14.2                       # version à installer : le tag de la version GitHub sans le v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # jeton d'identité du compte de promotion
 SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
@@ -540,7 +540,7 @@ d'activer l'option :
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy de l'étape 6
-export FEDMP_RELEASE=<version, ex. 1.14.1>                            # facultatif : refuse les signatures des autres versions
+export FEDMP_RELEASE=<version, ex. 1.14.2>                            # facultatif : refuse les signatures des autres versions
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
 install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, téléversement dans l'interface, désactive, redémarre
 ```

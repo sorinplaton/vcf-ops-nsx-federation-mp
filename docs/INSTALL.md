@@ -3,7 +3,7 @@
 This guide describes how to install the NSX Federation pack in VCF Operations 9.1.1, from the released pack or
 from a build of your own. It names the machine each command runs on. Option B is the path used in the lab. For
 Option A, the commands that verify the signatures were run against the v1.13.7 release (key, keyless, provenance
-and SBOM), the release workflow ran the keyless and provenance checks on v1.14.1 before publishing it, and the
+and SBOM), the release workflow ran the keyless and provenance checks on v1.14.2 before publishing it, and the
 mirror variant was tested against a local registry. Each section says what was not tested.
 Part 2 of the [blog](https://sorinplaton.github.io/posts/nsx-federation-management-pack-install/) shows the
 steps with screenshots.
@@ -122,7 +122,7 @@ internal registry, add the [mirror variant](#variant-mirror-the-image-to-an-inte
 end of this section.
 
 So far, the download and every command of "Verify the signatures" below have been tested against the v1.13.7
-release. The commands now name v1.14.1, whose release workflow ran the keyless and provenance checks before
+release. The commands now name v1.14.2, whose release workflow ran the keyless and provenance checks before
 publishing it. The pull of the image from `ghcr.io` by the cloud proxy is not yet tested in the lab, which uses
 Option B.
 
@@ -146,13 +146,13 @@ cloud proxy's. The Sigstore flow is only for the signature check.
 *Run on: any machine with a browser that reaches VCF Operations.* Download the pack and its checksum from the
 [releases page](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/latest), or with the commands
 below. The last command computes the SHA-256 of the downloaded file and compares it with the published value.
-Expected: `NSXFederation_1.14.1.pak: OK`. Anything else means the download is damaged or incomplete; download
+Expected: `NSXFederation_1.14.2.pak: OK`. Anything else means the download is damaged or incomplete; download
 it again.
 
 ```bash
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.1/NSXFederation_1.14.1.pak
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.1/NSXFederation_1.14.1.pak.sha256
-sha256sum -c NSXFederation_1.14.1.pak.sha256
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.2/NSXFederation_1.14.2.pak
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.2/NSXFederation_1.14.2.pak.sha256
+sha256sum -c NSXFederation_1.14.2.pak.sha256
 ```
 
 The pack names the image `ghcr.io/sorinplaton/nsxfederation` by digest, so the cloud proxy always runs the
@@ -194,8 +194,9 @@ that registry. [Option B](#1-prerequisites) gives the same result with a build o
 From release `v1.13.3`, the release workflow on GitHub signs the pack and the images without a key ("keyless"):
 the signature carries a certificate that names the workflow and the tag that built them, and the check compares
 that name instead of a public key. [Keyless check](#keyless-check-releases-from-v1133) below gives the commands.
-Releases up to `v1.13.2` are signed with the project key only, and releases from `v1.13.3` to `v1.14.1` carry
-both signatures; the key-based check is described first.
+Releases up to `v1.13.2` are signed with the project key only, releases from `v1.13.3` to `v1.14.1` carry both
+signatures, and from `v1.14.2` on releases are signed keyless only. The key-based check, described first, is for
+releases up to `v1.14.1`; for a later release, go to the keyless check.
 
 The pack and its adapter image are signed with [cosign](https://docs.sigstore.dev/cosign/) (Sigstore). The
 checksum only proves that the download is complete; it sits next to the pack on the same release page, so
@@ -203,12 +204,12 @@ whoever could replace the pack there could replace the checksum too. The signatu
 image were produced by the holder of the private key of this project, and that neither changed since. Verify
 both before the install, and again for every new release.
 
-The public key is `cosign.pub`, at the root of this repository and on the release page. Take it from the
-repository, and keep that copy for later releases: a key downloaded from the same place as the pack proves
-less. The first command below fetches the key, the second the bundle, which is the signature of the pack.
+The public key is `cosign.pub`, in the repository at the tag `v1.14.1` (the root of `main` no longer has it) and on
+the release pages up to `v1.14.1`. Take it from the repository: a key downloaded from the same place as the pack
+proves less. The first command below fetches the key, the second the bundle, which is the signature of the pack.
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/main/cosign.pub
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.1/cosign.pub
 curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.1/NSXFederation_1.14.1.pak.bundle
 ```
 
@@ -265,19 +266,19 @@ this tag, with GitHub Actions as the issuer. The release notes on GitHub show th
 the pack is the `.sigstore.json` file of the release.
 
 ```bash
-RELEASE=1.14.1
+RELEASE=1.14.2
 SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
 ISSUER=https://token.actions.githubusercontent.com
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v$RELEASE/NSXFederation_1.14.1.pak.sigstore.json
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v$RELEASE/NSXFederation_1.14.2.pak.sigstore.json
 
 cosign verify-blob --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
-  --bundle NSXFederation_1.14.1.pak.sigstore.json NSXFederation_1.14.1.pak
-unzip -p NSXFederation_1.14.1.pak adapter.zip > /tmp/adapter.zip
+  --bundle NSXFederation_1.14.2.pak.sigstore.json NSXFederation_1.14.2.pak
+unzip -p NSXFederation_1.14.2.pak adapter.zip > /tmp/adapter.zip
 DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
 cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" ghcr.io/sorinplaton/nsxfederation@$DIGEST
 ```
 
-In the file names, replace `1.14.1` with the pack version of that release (`1.13.0` for releases 1.13.0 to
+In the file names, replace `1.14.2` with the pack version of that release (`1.13.0` for releases 1.13.0 to
 1.13.7). Expected: `Verified OK`, then the
 list of checks cosign made. The commands reach the same hosts as the key-based check. They were tested against
 `v1.13.3`, the first keyless release, on 2026-11-26.
@@ -290,7 +291,7 @@ commit, the workflow and the runner that built them. The GitHub CLI checks the a
 and prints:
 
 ```bash
-gh attestation verify NSXFederation_1.14.1.pak -R sorinplaton/vcf-ops-nsx-federation-mp \
+gh attestation verify NSXFederation_1.14.2.pak -R sorinplaton/vcf-ops-nsx-federation-mp \
   --signer-workflow sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml
 gh attestation verify oci://ghcr.io/sorinplaton/nsxfederation@$DIGEST -R sorinplaton/vcf-ops-nsx-federation-mp
 cosign verify-attestation --type cyclonedx --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
@@ -352,11 +353,11 @@ Then, in the folder that holds the downloaded pack:
 
    ```bash
    set -a; source ~/fedmp.env; set +a
-   unzip -p NSXFederation_1.14.1.pak adapter.zip > /tmp/adapter.zip
+   unzip -p NSXFederation_1.14.2.pak adapter.zip > /tmp/adapter.zip
    DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
    skopeo copy --all --preserve-digests --dest-creds "$HARBOR_USER:$HARBOR_PW" \
      docker://ghcr.io/sorinplaton/nsxfederation@$DIGEST \
-     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.14.1
+     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.14.2
    ```
 
    To verify the image again from the internal registry later, copy its signature too, in the same shell:
@@ -368,8 +369,8 @@ Then, in the folder that holds the downloaded pack:
 
    ```bash
    set -a; source ~/fedmp.env; set +a
-   python3 ~/vcf-ops-nsx-federation-mp/tools/repack.py NSXFederation_1.14.1.pak $HARBOR $HARBOR_PROJECT/nsxfederation
-   unzip -p NSXFederation_1.14.1.pak adapter.zip > /tmp/adapter.zip
+   python3 ~/vcf-ops-nsx-federation-mp/tools/repack.py NSXFederation_1.14.2.pak $HARBOR $HARBOR_PROJECT/nsxfederation
+   unzip -p NSXFederation_1.14.2.pak adapter.zip > /tmp/adapter.zip
    unzip -p /tmp/adapter.zip '*.conf' | grep -E '^(REGISTRY|REPOSITORY|DIGEST)='
    ```
 
@@ -802,7 +803,7 @@ export FEDMP_PAK_SHA256=$(sha256sum "$PAK" | cut -d' ' -f1)   # on the build hos
 `cosign` if it is installed, or the cosign image through Docker. `FEDMP_PAK_SHA256=<sha256>` also requires the
 file to have that checksum, whatever `FEDMP_VERIFY` says: use it for a rewritten pack or a build of your own,
 whose checksum you recorded yourself ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), step 7). `FEDMP_RELEASE=<release>` (for
-example `FEDMP_RELEASE=1.14.1`) accepts only the signatures of that release, so an older signed release is refused.
+example `FEDMP_RELEASE=1.14.2`) accepts only the signatures of that release, so an older signed release is refused.
 The signature checks need the Sigstore services (`tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev`) and the
 registry of the image; on a host without them, set `FEDMP_VERIFY=0` and use `FEDMP_PAK_SHA256`.
 

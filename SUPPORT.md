@@ -45,7 +45,7 @@ Each release carries the Trivy report of its image.
 | NSX | 9.1.1, two Global Managers (active and standby), two locations | Any other version; more than two locations |
 | VCF Operations | 9.1.1.0 and 9.1.2.0, one node, one cloud proxy | Any other version; a multi-node cluster; a collector group and its failover; FIPS mode; an HTTP proxy between the cloud proxy and NSX |
 | Size | The lab (about 100 objects). 1,310 stretched objects against a simulated NSX in the test suite | A large federation against real managers |
-| Install | Install, upgrade and rollback between 1.13.7 and the 1.14.0 beta build | Uninstall; the 1.14.1 build itself (its hardening ran in the test suite only) |
+| Install | Install, upgrade and rollback between 1.13.7 and the 1.14.0 beta build | Uninstall; the builds from 1.14.1 on (their hardening ran in the test suite only) |
 | Alerts | Four faults made in the lab; 85 of the 87 alert definitions fire in the offline test suite | The other alert definitions against a real fault |
 
 The pack states `vcops_minimum_version` 9.1.1. [README.md](README.md#tested-with) and

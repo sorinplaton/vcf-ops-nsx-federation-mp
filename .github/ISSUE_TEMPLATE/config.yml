@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/security/advisories/new
+    about: Privately, through the Security tab, not in a public issue.
+  - name: What is supported and tested
+    url: https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/blob/main/SUPPORT.md
+    about: The support model, and the versions the pack was tested with.
