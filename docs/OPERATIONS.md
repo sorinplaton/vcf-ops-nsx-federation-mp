@@ -464,6 +464,30 @@ python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak       
 python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak --delete   # delete the orphans
 ```
 
+### Upgrade from 1.13.x to 1.14.x
+
+Object keys and metric names are unchanged, so every object keeps its history. What changes for the person who
+installs and for the people who read the data:
+
+- The install: `install/install_unsigned.sh` no longer drives a browser. It switches "Allow unsigned PAK
+  installation" on through CaSA with the local `admin` account, waits while you upload the pack in the UI, switches
+  the setting off again, and stops and starts the accounts ([INSTALL.md](INSTALL.md#scripted)).
+- The signature check: `install/verify_pak.sh` refuses a pack it cannot check. A pack rewritten for your registry
+  (`repack.py`) or built by yourself installs only with its recorded checksum in `FEDMP_PAK_SHA256`
+  ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), step 9).
+- The NSX calls: replication comes from the flow details of the Global Manager, and the inter-site data from the
+  Policy API of each Local Manager, with the 1.13 calls as fallbacks
+  ([NSX calls and their fallbacks](#nsx-calls-and-their-fallbacks)). The `audit` account reads all of them.
+- Two values change meaning: "Replication flows" counts the flows of the flow details (two per location in the lab,
+  where 1.13 counted three), and "Seen by the Global Manager (min ago)" is the time since the Global Manager last
+  measured the location. A view or a threshold of your own built on either may need a second look.
+- Two new location properties say which call gave the data: "Replication data source" and "API of the inter-site
+  (RTEP) data".
+- A cycle stops sending NSX calls 270 seconds after its start ([Collection health](#collection-health)).
+
+A rollback to 1.13.7 was tested in the lab and kept every object
+([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md#roll-back-to-the-previous-release)). The two new properties then keep their last value.
+
 ### Upgrade from a version before 1.9.0
 
 Edge nodes and RTEP tunnels are keyed by the NSX transport node ID, and sync channels by the site IDs of both
