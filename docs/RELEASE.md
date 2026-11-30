@@ -78,7 +78,7 @@ a release does not change the content of the pack.
    `gh run rerun <id> --failed` once the cause is fixed.
 4. Check the draft release: the assets, and the digests in its notes. The workflow already verified every
    signature against its own identity, the way [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md#4-verify-the-signatures) does.
-5. Transition only: add the key signatures (below).
+5. Releases up to `v1.14.1` only: add the key signatures (below). From `v1.14.2`, skip this step.
 6. Publish: `gh release edit v<release> --draft=false --latest`.
 7. Update the release numbers in Option A of `docs/INSTALL.md` and `docs/INSTALL.fr.md`, and commit.
 
@@ -88,10 +88,11 @@ shows that the release still builds and that the adapter image has no HIGH or CR
 
 ### Transition: key signatures next to keyless ones
 
-Users of releases up to `v1.13.2` verify with `cosign.pub`. For releases up to and including `v1.14.1`, add the
-key signatures to the draft, so that those users can keep their check while they move to the keyless one. From
-the next release on, skip this step, remove `cosign.pub` from the repository root with a `CHANGELOG.md` entry,
-and keep the key folder only as long as older releases need to be signed again. The private key stays on the
+Ended with `v1.14.1`: from `v1.14.2` releases are keyless only, and `cosign.pub` was removed from the root of
+`main` (it stays at the tag `v1.14.1`). This section is kept for signing an older release again. Users of releases
+up to `v1.13.2` verify with `cosign.pub`; for releases up to and including `v1.14.1`, the key signatures were added
+to the draft, so that those users could keep their check while they moved to the keyless one. Keep the key folder
+only as long as older releases may need to be signed again. The private key stays on the
 build host; it is never given to GitHub. Set `RELEASE`, `VERSION` and the adapter digest `DIGEST` of the
 draft release, then run:
 

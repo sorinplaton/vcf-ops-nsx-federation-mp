@@ -22,12 +22,14 @@ COPY app app
 # current 3.11 build at the time of the image build, the same minor version as the SDK stage, so the compiled
 # packages copied from it load unchanged.
 FROM cgr.dev/chainguard/wolfi-base@sha256:4cf5932a0f95a88af352f77e4efa67480cab0e1f7a48f0eddca3cce003a7c0fb
-# commands.cfg calls /usr/local/bin/python, where the SDK image has it.
+# commands.cfg calls /usr/local/bin/python, where the SDK image has it. The SDK logs to /var/log (server.log,
+# adapter.log) as aria-ops-adapter-user; its own base image makes /var/log writable by everyone (mode 777). Here
+# only that user may write there. If /var/log is not writable, the SDK logs to standard error instead.
 RUN apk add --no-cache python-3.11 \
     && mkdir -p /usr/local/bin \
     && ln -s /usr/bin/python3.11 /usr/local/bin/python3 && ln -s /usr/bin/python3.11 /usr/local/bin/python \
     && adduser -D -u 1000 -s /bin/sh aria-ops-adapter-user \
-    && chmod 777 /var/log
+    && chown aria-ops-adapter-user /var/log && chmod 0755 /var/log
 ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8
 COPY --from=sdk /usr/local/lib/python3.11/site-packages /usr/lib/python3.11/site-packages
 COPY --from=sdk --chown=aria-ops-adapter-user:aria-ops-adapter-user /home/aria-ops-adapter-user /home/aria-ops-adapter-user
