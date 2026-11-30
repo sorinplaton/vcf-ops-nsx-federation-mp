@@ -72,8 +72,9 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
 - **Scorecard.** OpenSSF Scorecard scores the repository weekly; the results are in the Security tab and on
   scorecard.dev.
 - **Key signatures end with v1.14.1.** Releases up to `v1.13.2` were signed with the project key (`cosign.pub`).
-  From `v1.13.3` to `v1.14.1` the maintainer adds key signatures next to the keyless ones; later releases are
-  keyless only and the key is retired.
+  From `v1.13.3` to `v1.14.1` the maintainer added key signatures next to the keyless ones. From `v1.14.2` releases
+  are keyless only: `cosign.pub` is no longer at the root of `main`, and stays in the repository at the tag
+  `v1.14.1` and on the release pages up to it, for the releases it signed.
 - `pack/image-requirements.txt` lists the Python packages of the adapter image, written from a built image by
   `tools/image_lock.sh`. CI checks it against the known-vulnerability databases on every push and every Monday
   (`pip-audit`), and produces a CycloneDX SBOM as the build artifact `sbom`.

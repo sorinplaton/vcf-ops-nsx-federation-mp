@@ -2,6 +2,23 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## 1.14.2 (2026-11-30)
+
+Pack version 1.14.2. The adapter code, the object model and the alert, symptom and recommendation definitions are
+those of 1.14.1, so an upgrade keeps every object and its history. The adapter image changes in one place.
+
+- Adapter image: `/var/log` belongs to the adapter user with mode 755, where the image of the SDK makes it writable
+  by everyone (mode 777). The SDK writes its logs there as that user; when it cannot, it logs to standard error.
+- Signatures: releases are signed keyless only. `cosign.pub` is removed from the root of `main`; it stays in the
+  repository at the tag `v1.14.1` and on the release pages up to it, for the releases it signed. The install guides
+  fetch it from that tag.
+- Tests: `cleanup_content.py`, `federation_groups.py` and `notification_rules.py`, the install scripts that change
+  VCF Operations, run end to end against a fake Suite API (`tests/test_install_scripts.py`): what each one sends,
+  in which order, and what it refuses.
+- Repository: `CONTRIBUTING.md`, an issue template that asks for the versions and the output of
+  `install/diagnostics.py`, a pull-request template, and `CODEOWNERS`.
+- The install guides (EN, FR) name release 1.14.2.
+
 ## 1.14.1 (2026-11-29)
 
 Pack version 1.14.1: 1.14.0 with the hardening of an independent review, and the lab recording as the test data of
