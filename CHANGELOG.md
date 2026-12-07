@@ -4,7 +4,11 @@ Each release has a tag `v<version>`; the commit messages give the details.
 
 ## Unreleased
 
-Docs and tests only; no change to the pack or the adapter image.
+Docs, tests and the base of the adapter image; no change to the pack content.
+
+- Adapter image: the Wolfi base moves to `sha256:cc7d4006ee76…`, which carries OpenSSL 4.0.4-r0. The previous base
+  had 4.0.3-r8, with two HIGH denial-of-service issues in QUIC handling (CVE-2026-107494, CVE-2026-124709) that
+  stopped the Trivy gate of the build. The adapter talks HTTPS over TCP, not QUIC; the move keeps the gate green.
 
 - `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the stricter signature check of a
   rewritten pack, the new NSX calls, the two values that change meaning, the new properties, the time limit of a
