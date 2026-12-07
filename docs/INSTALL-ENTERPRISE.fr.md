@@ -3,11 +3,12 @@
 Ce guide installe le pack NSX Federation dans une organisation où tout ce qui s'exécute doit passer par son propre
 JFrog Artifactory, et où Artifactory prend les images publiques sur Docker Hub. Le pack et l'image de son
 adaptateur sont publiés sur Docker Hub par le workflow de publication du projet. L'organisation les récupère via
-Artifactory, vérifie leurs signatures, les analyse, les copie dans un dépôt d'images approuvées, et installe depuis
-ce dépôt. Seuls Artifactory et l'hôte de promotion ont besoin de joindre GitHub ou Docker Hub. L'hôte de promotion
-télécharge ses outils sur GitHub une seule fois (étape 2) et joint Sigstore pour la vérification des signatures
-(étape 4). Une fois les images approuvées, la personne
-qui installe peut suivre la version courte, [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md).
+Artifactory, les analyse, les copie par leur digest dans un dépôt d'images approuvées, enregistre la somme de
+contrôle du pack, et installe depuis ce dépôt. Seuls Artifactory et l'hôte de promotion ont besoin de joindre GitHub
+ou Docker Hub. L'hôte de promotion télécharge un seul fichier sur GitHub, une seule fois (étape 2). Aucun outil de
+signature n'est nécessaire ; un site qui veut aussi vérifier les signatures de la version suit
+[Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures). Une fois les images approuvées, la
+personne qui installe peut suivre la version courte, [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md).
 
 Les étapes 2 à 7 ont été testées le 2026-11-26 avec les versions `v1.13.3`, `v1.13.5` et `v1.13.6`, avec JFrog
 Container Registry 7.161.26 (l'édition gratuite d'Artifactory) servi en HTTPS avec une autorité interne. Ce mode a
@@ -23,9 +24,9 @@ Pour les autres modes d'installation (téléchargement depuis GitHub, build par 
 ## Comment une version parvient à l'organisation
 
 GitHub est la seule source de référence. Personne ne fait de push vers Docker Hub à la main : un tag Git démarre
-le workflow de publication, qui construit le pack et l'image de l'adaptateur à partir de ce tag, publie les deux et
-les signe. La signature nomme le dépôt, le workflow et le tag : une image qui ne vient pas de ce workflow échoue à
-la vérification, même si quelqu'un en a fait le push avec un jeton volé.
+le workflow de publication, qui construit le pack et l'image de l'adaptateur à partir de ce tag et publie les deux.
+Il les signe aussi ; la vérification de ces signatures est facultative
+([Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures)).
 
 ![Comment une version arrive dans l'organisation](img/enterprise-path.fr.svg)
 
@@ -61,7 +62,7 @@ DIGEST=sha256:...
 
 Au démarrage du compte, le proxy cloud lance un `docker pull` de `REGISTRY` + `REPOSITORY` + `@DIGEST`. L'étape 7
 réécrit les deux premières lignes pour que la récupération se fasse depuis Artifactory. Le digest ne change pas :
-le proxy cloud exécute donc toujours exactement l'image qui a été signée et analysée.
+le proxy cloud exécute donc toujours exactement l'image qui a été promue et analysée.
 
 Chaque étape ci-dessous copie et vérifie les images par leur digest. Un tag comme `1.13.3` est une étiquette qui
 peut être déplacée vers une autre image ; un digest est le SHA-256 de l'image elle-même et ne peut pas l'être.
@@ -71,7 +72,7 @@ peut être déplacée vers une autre image ; un digest est le SHA-256 de l'image
 | Rôle | Machine | Étapes |
 | --- | --- | --- |
 | Administrateur Artifactory | Interface d'Artifactory | 1, une seule fois |
-| Ingénieur plateforme ou sécurité | Hôte de promotion : une machine Linux qui joint Artifactory, avec `python3`, `unzip` et soit `skopeo` et `cosign`, soit Docker seul ([étape 2](#2-préparer-lhôte-de-promotion)) | 2 à 7, à chaque version |
+| Ingénieur plateforme ou sécurité | Hôte de promotion : une machine Linux qui joint Artifactory, avec `python3`, `unzip` et soit `skopeo`, soit Docker ([étape 2](#2-préparer-lhôte-de-promotion)) | 2 à 7, à chaque version |
 | Administrateur VMware | Hôte de promotion ou n'importe quelle machine dont le navigateur joint VCF Operations | 8 et 9 |
 
 Une seule personne peut tenir les trois rôles. La séparation aide là où des approbations sont exigées : une image
@@ -105,7 +106,7 @@ chevrons sont celles que choisit l'organisation.
 - Un hôte de promotion (Linux) et les outils de l'étape 2, ou l'autorisation de les exécuter en conteneurs.
 - La politique d'analyse des deux images (par exemple Xray sur `vcfops-approved`) et la personne qui valide le
   résultat.
-- Un emplacement où enregistrer, pour chaque version, les deux digests d'images (étapes 3 et 4) et le SHA-256 du pack
+- Un emplacement où enregistrer, pour chaque version, les deux digests d'images (étape 3) et le SHA-256 du pack
   réécrit (étape 7).
 
 **Administrateurs VMware**
@@ -143,17 +144,19 @@ des objets, des adaptateurs et des alertes.
   l'administrateur dans l'interface : l'API de téléversement de CaSA refuse un pack non signé même avec l'option
   activée (VCF Operations 9.1.2). L'option s'applique à toute l'instance : l'administrateur vérifie donc à la fin que
   la console d'administration l'affiche désactivée.
-- **Ce qui remplace la signature Broadcom.** Trois vérifications, toutes faites par l'organisation :
-  1. Étape 4 : `cosign` vérifie les signatures de l'image du pack et de l'image de l'adaptateur. Elles doivent
-     nommer ce dépôt, son workflow de publication et le tag de la version, et figurer dans le journal de
-     transparence public de Sigstore. Facultatif : le SBOM signé et la provenance de construction SLSA.
-  2. Étape 6 : les deux images sont copiées par leur digest dans `vcfops-approved`. Le pack désigne l'image de
-     l'adaptateur par son digest : le proxy cloud ne peut donc exécuter que l'image qui a été vérifiée et analysée.
-  3. Étape 7 : l'organisation enregistre le SHA-256 du pack `_site` réécrit. L'étape 9 le donne au script
+- **Ce qui remplace la signature Broadcom.** Trois contrôles, tous tenus par l'organisation :
+  1. Étape 6 : les deux images sont copiées par leur digest dans `vcfops-approved`, et seul le compte de promotion
+     peut y écrire. Le pack désigne l'image de l'adaptateur par son digest : le proxy cloud ne peut donc exécuter
+     que l'image qui a été promue et analysée.
+  2. Étape 7 : l'organisation enregistre le SHA-256 du pack `_site` réécrit. L'étape 9 le donne au script
      d'installation (`FEDMP_PAK_SHA256`), qui refuse tout autre fichier avant tout téléversement.
+  3. Étape 9 : l'option des packs non signés n'est activée que le temps de l'installation, comme décrit ci-dessus.
+
+  Un contrôle supplémentaire facultatif vérifie les signatures que le workflow de publication pose sur les images :
+  [Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures).
 - **Ce que change la réécriture.** `repack.py` change deux lignes du pack, `REGISTRY` et `REPOSITORY`, pour que le
   proxy cloud récupère l'image depuis Artifactory. La ligne `DIGEST`, qui décide de ce qui s'exécute, reste telle
-  qu'elle a été signée. L'étape 7 affiche les trois lignes pour en garder la trace.
+  qu'elle a été publiée. L'étape 7 affiche les trois lignes pour en garder la trace.
 - **Risque résiduel.** Tant que l'option est activée, un administrateur pourrait installer n'importe quel pack non
   signé. Garder la fenêtre courte, et faire les vérifications avant d'activer l'option (l'étape 9 montre l'ordre).
 
@@ -165,23 +168,22 @@ des objets, des adaptateurs et des alertes.
 | --- | --- | --- | --- |
 | Artifactory | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` | TCP 443 | Le dépôt distant Docker Hub. La plupart des instances Artifactory l'ont déjà |
 | Hôte de promotion | Artifactory | TCP 443 | Récupération depuis le dépôt distant, push vers `vcfops-approved` |
-| Hôte de promotion | `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev` | TCP 443 | La vérification des signatures de l'étape 4 : la racine de confiance de Sigstore et le journal de transparence public |
-| Hôte de promotion | `api.github.com` | TCP 443 | Facultatif : la vérification de la provenance de construction de l'étape 4 (`gh attestation verify`) |
-| Hôte de promotion | `github.com`, `raw.githubusercontent.com` | TCP 443 | Une seule fois, pour télécharger `cosign` et `repack.py` (étape 2). Ils peuvent aussi passer par un dépôt distant générique d'Artifactory |
-| Hôte de promotion | `quay.io`, `ghcr.io` et les hôtes vers lesquels ils renvoient le téléchargement des couches | TCP 443 | Seulement avec la variante Docker de l'étape 2, qui exécute skopeo et cosign à partir de leurs images, et quand `install/verify_pak.sh` ne trouve pas `cosign` installé. Les images peuvent aussi passer par des dépôts distants d'Artifactory |
+| Hôte de promotion | `raw.githubusercontent.com` | TCP 443 | Une seule fois, pour télécharger `repack.py` (étape 2). Il peut aussi passer par un dépôt distant générique d'Artifactory |
+| Hôte de promotion | `quay.io` et les hôtes vers lesquels il renvoie le téléchargement des couches | TCP 443 | Seulement avec la variante Docker de l'étape 2, qui exécute skopeo à partir de son image. L'image peut aussi passer par un dépôt distant d'Artifactory |
 | Hôte de promotion ou poste d'administration | VCF Operations | TCP 443 | Installation du pack et création du compte (étape 9) |
 | Proxy cloud | Artifactory | TCP 443 | Récupération de l'image de l'adaptateur depuis `vcfops-approved`, sans authentification |
 | Proxy cloud | Global Managers et Local Managers | TCP 443 | Collecte |
 
 Dans ce mode, le proxy cloud n'a besoin d'aucun accès à Internet. La collecte reste entre le proxy cloud, les
-managers NSX et VCF Operations.
+managers NSX et VCF Operations. La vérification facultative des signatures demande d'autres lignes, listées dans
+[Facultatif : vérifier les signatures](#accès-réseau-pour-la-vérification-des-signatures).
 
 ## Liste de contrôle
 
 - [ ] 1. Artifactory : dépôt distant Docker Hub, `vcfops-approved`, lecture anonyme sur ce dépôt, compte de promotion
 - [ ] 2. Hôte de promotion : outils, paramètres
-- [ ] 3. Image du pack récupérée via Artifactory, pack extrait, somme de contrôle OK
-- [ ] 4. Signatures de l'image du pack et de l'image de l'adaptateur vérifiées
+- [ ] 3. Image du pack récupérée via Artifactory, pack extrait, somme de contrôle OK, les deux digests enregistrés
+- [ ] 4. Facultatif : signatures de l'image du pack et de l'image de l'adaptateur vérifiées
 - [ ] 5. Les deux images analysées, si l'organisation l'exige
 - [ ] 6. Les deux images copiées par leur digest dans `vcfops-approved`
 - [ ] 7. Pack pointant vers `vcfops-approved`, mis à disposition des personnes qui installent
@@ -217,58 +219,41 @@ Repository Path, une image est `<artifactory>/<repository key>/<image>`. Avec la
 
 ## 2. Préparer l'hôte de promotion
 
-*À exécuter sur : l'hôte de promotion.* Installer les outils depuis les paquets de la distribution et la version
-publiée de cosign :
+*À exécuter sur : l'hôte de promotion.* Installer les outils depuis les paquets de la distribution :
 
 ```bash
 # Ubuntu ou Debian
 sudo apt-get install -y skopeo python3 unzip curl
-curl -LO https://github.com/sigstore/cosign/releases/download/v2.4.1/cosign_2.4.1_amd64.deb
-sudo dpkg -i cosign_2.4.1_amd64.deb
 
 # RHEL, Rocky Linux ou AlmaLinux
 sudo dnf install -y skopeo python3 unzip curl
-sudo rpm -ivh https://github.com/sigstore/cosign/releases/download/v2.4.1/cosign-2.4.1-1.x86_64.rpm
 
 # repack.py, le seul fichier du dépôt dont ce mode a besoin, depuis le tag de la version
 curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.2/tools/repack.py
 ```
 
-**Docker au lieu de skopeo et cosign.** Beaucoup de sites autorisent Docker sur un hôte mais pas de paquets
-supplémentaires. skopeo et cosign s'exécutent alors en conteneurs, et rien d'autre n'est installé. Définir les deux
-fonctions ci-dessous dans le shell et garder toutes les commandes des étapes 3 à 7 telles quelles ; c'est ainsi que
-le runbook du lab les a exécutées. `certs/ca.crt` est l'autorité interne d'Artifactory, `bundle.pem` les autorités
-publiques plus cette autorité, et `dc/config.json` un fichier de connexion Docker pour Artifactory que seul cosign
-lit :
+**Docker au lieu de skopeo.** Beaucoup de sites autorisent Docker sur un hôte mais pas de paquets supplémentaires.
+skopeo s'exécute alors en conteneur, et rien d'autre n'est installé. Définir la fonction ci-dessous dans le shell et
+garder toutes les commandes des étapes 3 à 7 telles quelles ; c'est ainsi que le runbook du lab les a exécutées.
+`certs/ca.crt` est l'autorité interne d'Artifactory :
 
 ```bash
-mkdir -p certs dc && cp internal-ca.crt certs/ca.crt && chmod 700 dc
-cat /etc/ssl/certs/ca-certificates.crt certs/ca.crt > bundle.pem     # RHEL : /etc/pki/tls/certs/ca-bundle.crt
+mkdir -p certs && cp internal-ca.crt certs/ca.crt
 skopeo() { docker run --rm --network host -u "$(id -u)" -v "$PWD:/w" -w /w -v "$PWD/certs:/certs:ro" \
              quay.io/skopeo/stable:v1.25.1 "$@"; }
-cosign() { docker run --rm --network host -u "$(id -u)" -e HOME=/tmp -e SSL_CERT_FILE=/w/bundle.pem \
-             -e DOCKER_CONFIG=/w/dc -v "$PWD:/w" -w /w ghcr.io/sigstore/cosign/cosign:v2.4.1 "$@"; }
 ```
 
 Dans le conteneur, skopeo ne voit pas `/etc/containers/certs.d` : ajouter `--cert-dir /certs` à `skopeo inspect`,
-et `--src-cert-dir /certs --dest-cert-dir /certs` à `skopeo copy`. Supprimer le dossier `dc` à la fin. Écrire
-`dc/config.json` une fois les paramètres ci-dessous définis, car il utilise `ART`, `ART_USER` et `ART_TOKEN` :
-
-```bash
-printf '{"auths":{"%s":{"auth":"%s"}}}' "$ART" "$(printf '%s:%s' "$ART_USER" "$ART_TOKEN" | base64 -w0)" > dc/config.json
-chmod 600 dc/config.json
-```
+et `--src-cert-dir /certs --dest-cert-dir /certs` à `skopeo copy`.
 
 L'étape 6 peut aussi utiliser Docker lui-même : voir [Docker seul](#docker-seul).
 
-Si Artifactory utilise un certificat émis par une autorité interne, donner cette autorité à skopeo et à cosign.
-skopeo lit un dossier qui porte le nom du registre ; cosign lit le magasin de confiance du système, où il faut donc
-aussi ajouter l'autorité :
+Si Artifactory utilise un certificat émis par une autorité interne, donner cette autorité à skopeo. skopeo lit un
+dossier qui porte le nom du registre :
 
 ```bash
 sudo mkdir -p /etc/containers/certs.d/artifactory.example.com
 sudo cp internal-ca.crt /etc/containers/certs.d/artifactory.example.com/ca.crt
-sudo cp internal-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates   # RHEL : /etc/pki/ca-trust/source/anchors/ + update-ca-trust
 ```
 
 Les commandes ci-dessous utilisent ces paramètres. Les définir dans chaque nouveau shell ; le jeton est saisi, pas
@@ -281,13 +266,7 @@ APPROVED=vcfops-approved             # clé du dépôt local de l'étape 1
 RELEASE=1.14.2                       # version à installer : le tag de la version GitHub sans le v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # jeton d'identité du compte de promotion
-SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
-ISSUER=https://token.actions.githubusercontent.com
 ```
-
-`SIGNER` et `ISSUER` sont ce que la signature doit indiquer : construit par le workflow de publication de ce
-dépôt, à partir du tag de cette version, sur GitHub Actions. Les notes de version sur GitHub donnent les deux
-mêmes valeurs.
 
 Les versions à partir de 1.13.7 sont construites sur une base Wolfi (étape 5). Un site qui ne l'accepte pas
 définit `RELEASE=1.13.6`, la dernière version sur la base Debian 12 : version de pack 1.13.0
@@ -326,55 +305,20 @@ garde la version de pack de la précédente.
 Sur une machine avec Docker qui fait confiance à Artifactory, le même fichier s'obtient avec `docker pull`,
 `docker create --name pak <image>`, `docker cp pak:/pak/. ./` et `docker rm pak`.
 
-## 4. Vérifier les signatures
-
-*À exécuter sur : l'hôte de promotion.* Les deux vérifications passent par Artifactory : cosign lit la signature
-stockée à côté de chaque image (tag `sha256-<digest>.sig`), et Artifactory la sert depuis Docker Hub comme
-n'importe quel autre tag.
-
-La première vérification porte sur l'image du pack. Son digest couvre chaque octet du `.pak` et de `SHA256SUMS`, si
-bien qu'elle couvre aussi le fichier de l'étape 3 :
-
-```bash
-cosign login $ART -u "$ART_USER" -p "$ART_TOKEN"
-cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
-  $ART/$HUB/sorinplaton/nsxfederation-pak@$PAK_DIGEST > /dev/null && echo "pack image: verified"
-```
-
-La seconde vérification porte sur l'image de l'adaptateur que désigne le pack. Les deux premières lignes lisent son
-digest dans le pack :
+Lire ensuite le digest de l'image de l'adaptateur que désigne le pack. Les étapes 6 à 8 l'utilisent :
 
 ```bash
 unzip -p pak/NSXFederation_*.pak adapter.zip > /tmp/adapter.zip
 AD_DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p'); echo "$AD_DIGEST"
-cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
-  $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST > /dev/null && echo "adapter image: verified"
 ```
 
-Les deux commandes doivent afficher une ligne qui se termine par `verified`. cosign affiche les contrôles qu'il a
-faits : la signature, le certificat qui nomme `SIGNER`, et l'entrée dans le journal de transparence public. Un
-échec signifie que l'image n'est pas celle que le workflow de publication a construite pour ce tag : s'arrêter et
-ne pas la promouvoir.
+Enregistrer `PAK_DIGEST` et `AD_DIGEST`. Les notes de version sur GitHub donnent le SHA-256 du pack et le digest
+d'adaptateur qu'il désigne : les comparer avec ce que l'étape 3 a affiché.
 
-À partir de `v1.13.5`, deux autres vérifications sont disponibles. Le SBOM de l'image de l'adaptateur accompagne
-l'image sous forme d'attestation signée (tag `sha256-<digest>.att`, servi par Artifactory comme la signature).
-cosign vérifie l'attestation et peut écrire le SBOM dans un fichier pour l'outil d'analyse de l'étape 5. La
-provenance de construction (SLSA) indique quel commit et quelle exécution du workflow ont construit chaque image.
-La CLI GitHub la vérifie auprès de `api.github.com`, par digest, si bien que la vérification s'applique aussi à la
-copie dans Artifactory :
+## 4. Facultatif : vérifier les signatures
 
-```bash
-cosign verify-attestation --type cyclonedx --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
-  $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST | jq -r '.payload' | base64 -d | jq '.predicate' > adapter.sbom.cdx.json
-gh attestation verify oci://docker.io/sorinplaton/nsxfederation@$AD_DIGEST -R sorinplaton/vcf-ops-nsx-federation-mp \
-  --signer-workflow sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml
-```
-
-`jq` vient des paquets de la distribution et `gh` de https://cli.github.com. Les deux vérifications ont été testées
-avec `v1.13.5`, la première version qui porte ces attestations.
-
-Les versions jusqu'à `v1.13.2` sont signées avec la clé du projet, et leurs images ne sont que sur `ghcr.io`. Pour
-celles-ci, [INSTALL.fr.md](INSTALL.fr.md#vérifier-les-signatures-recommandé) donne les commandes avec `cosign.pub`.
+Facultatif, et inutile pour les étapes suivantes. Pour ajouter cette vérification, voir
+[Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures).
 
 ## 5. Analyser
 
@@ -385,8 +329,9 @@ Résultats attendus :
 - L'image du pack contient deux fichiers et aucun système d'exploitation. Un outil d'analyse n'y trouve aucun
   paquet.
 - L'image de l'adaptateur est une base Wolfi avec Python 3.11 et les paquets du SDK (Debian 12 jusqu'à la version
-  1.13.6). Son SBOM accompagne l'image sous forme d'attestation signée (étape 4) et figure en fichier dans la
-  version GitHub (`NSXFederation_<version>.sbom.cdx.json`). La version contient aussi le rapport Trivy du projet
+  1.13.6). Son SBOM figure en fichier dans la version GitHub (`NSXFederation_<version>.sbom.cdx.json`), et
+  accompagne aussi l'image sous forme d'attestation signée
+  ([Facultatif : vérifier les signatures](#vérifier-les-images-après-létape-3)). La version contient aussi le rapport Trivy du projet
   (`NSXFederation_<version>.trivy.txt`) : la construction de la version s'arrête sur une vulnérabilité HIGH ou
   CRITICAL qui a un correctif (CRITICAL seulement jusqu'à la version 1.13.7). L'analyse du build 1.13.7 n'a trouvé aucune vulnérabilité ; les versions jusqu'à 1.13.6 portent
   une centaine de vulnérabilités HIGH ou CRITICAL de la base Debian sans version corrigée, comme l'explique
@@ -396,9 +341,9 @@ Résultats attendus :
 
 *À exécuter sur : l'hôte de promotion.* Copier les deux images par leur digest. `--all` copie l'image exactement
 telle qu'elle a été publiée. Les deux images sont aujourd'hui des manifestes simples, mais dans le lab l'image du
-pack est sortie avec un autre digest quand elle a été copiée sans `--all`. Avec un autre digest, la vérification
-des signatures de l'étape 4 ne s'applique plus à ce qui se trouve dans `vcfops-approved`. `--preserve-digests`
-fait s'arrêter skopeo plutôt que de changer un digest :
+pack est sortie avec un autre digest quand elle a été copiée sans `--all`. Avec un autre digest, ce qui se trouve
+dans `vcfops-approved` n'est plus l'image que désigne le pack et qui a été analysée. `--preserve-digests` fait
+s'arrêter skopeo plutôt que de changer un digest :
 
 ```bash
 C="--all --preserve-digests --src-creds $ART_USER:$ART_TOKEN --dest-creds $ART_USER:$ART_TOKEN"
@@ -410,10 +355,10 @@ for i in nsxfederation nsxfederation-pak; do
 done
 ```
 
-Résultat attendu : les deux digests des étapes 3 et 4. Pour pouvoir vérifier les images plus tard depuis
-`vcfops-approved`, copier aussi leurs signatures :
-`cosign copy $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST $ART/$APPROVED/nsxfederation`, et de même pour
-l'image du pack.
+Résultat attendu : les deux digests de l'étape 3. Seul le compte de promotion peut écrire dans `vcfops-approved`
+(étape 1) : une image qui s'y trouve avec le digest enregistré est donc celle qui a été promue. Pour vérifier plus
+tard les signatures depuis `vcfops-approved`, les copier aussi : voir
+[Facultatif : vérifier les signatures](#copier-les-signatures-étape-6).
 
 Avec Artifactory Pro, l'API de promotion Docker ou `jf rt docker-promote` peut faire cette copie à l'intérieur
 d'Artifactory. Cette voie n'a pas été testée ; vérifier ensuite les digests de la même façon.
@@ -431,7 +376,7 @@ docker login $ART -u "$ART_USER" --password-stdin <<< "$ART_TOKEN"
 for i in "nsxfederation@$AD_DIGEST" "nsxfederation-pak@$PAK_DIGEST"; do
   docker pull $ART/$HUB/sorinplaton/$i
   docker tag  $ART/$HUB/sorinplaton/$i $ART/$APPROVED/${i%@*}:$RELEASE
-  docker push $ART/$APPROVED/${i%@*}:$RELEASE | tail -1      # la ligne "digest: sha256:..." doit afficher le digest des étapes 3 et 4
+  docker push $ART/$APPROVED/${i%@*}:$RELEASE | tail -1      # la ligne "digest: sha256:..." doit afficher le digest de l'étape 3
 done
 docker logout $ART
 ```
@@ -442,7 +387,7 @@ Si un digest diffère, supprimer ce tag de `vcfops-approved` et copier avec skop
 
 *À exécuter sur : l'hôte de promotion.* `repack.py` réécrit les lignes `REGISTRY` et `REPOSITORY` à l'intérieur du
 pack, dans le fichier même, et affiche le fichier `.conf` réécrit. Travailler sur une copie, pour que l'original
-reste tel qu'il a été signé :
+reste tel qu'il a été publié :
 
 ```bash
 V=$(ls pak/NSXFederation_*.pak | sed 's/.*NSXFederation_\(.*\)\.pak/\1/')
@@ -460,7 +405,7 @@ DIGEST=sha256:...          # le même que AD_DIGEST
 
 Le pack réécrit est celui que l'organisation installe. Sa somme de contrôle ne correspond plus à celle publiée,
 parce que deux lignes ont changé ; la ligne du digest, qui décide de ce qui s'exécute, n'a pas changé. Enregistrer
-son SHA-256 avec les deux digests des étapes 3 et 4 : la personne qui installe le vérifie à l'étape 9.
+son SHA-256 avec les deux digests de l'étape 3 : la personne qui installe le vérifie à l'étape 9.
 
 ```bash
 sha256sum NSXFederation_${V}_site.pak | tee NSXFederation_${V}_site.pak.sha256
@@ -528,26 +473,24 @@ l'utilisateur du collecteur, pour que le proxy cloud récupère l'image lui-mêm
 
 Installer `NSXFederation_<version>_site.pak` avec [INSTALL.fr.md](INSTALL.fr.md), étapes 6 à 10 : option des packs
 non signés, installation, compte, vérification de la collecte, groupe et alertes facultatifs. Sans cette option,
-VCF Operations n'accepte que les packs signés par Broadcom (KB 415279). Les signatures cosign de l'étape 4 sont
-celles du projet, et VCF Operations ne les lit pas : c'est donc le script d'installation qui les vérifie
-(`install/verify_pak.sh`).
+VCF Operations n'accepte que les packs signés par Broadcom (KB 415279).
 
-Donner au script le SHA-256 enregistré à l'étape 7. Il refuse alors tout autre fichier. Pour qu'il vérifie aussi la
-signature de l'image de l'adaptateur via Artifactory, définir `FEDMP_VERIFY=1` et `FEDMP_IMAGE_REPO`, après avoir
-copié les signatures dans `vcfops-approved` (`cosign copy`, étape 6). Lancer d'abord la vérification seule, avant
-d'activer l'option :
+Le script d'installation vérifie d'abord le pack (`install/verify_pak.sh`). Il n'a besoin d'aucun outil
+supplémentaire ni d'aucun réseau. Lui donner le SHA-256 enregistré à l'étape 7 : il refuse alors tout autre fichier
+avant que l'option soit activée. Il affiche aussi l'image de l'adaptateur que désigne le pack ; le digest doit être
+le `AD_DIGEST` de l'étape 3. Lancer d'abord la vérification seule, avant d'activer l'option :
 
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
-export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy de l'étape 6
-export FEDMP_RELEASE=<version, ex. 1.14.2>                            # facultatif : refuse les signatures des autres versions
-install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
+install/verify_pak.sh NSXFederation_${V}_site.pak      # « pack checksum: matches the recorded value », puis l'image de l'adaptateur
 install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, téléversement dans l'interface, désactive, redémarre
 ```
 
-Si ni `FEDMP_PAK_SHA256` ni `FEDMP_VERIFY=1` ne sont définis, le script refuse le pack réécrit : il n'a pas de
-bundle de signature à côté de lui et désigne votre registre, donc rien ne prouve ce qu'il est (avant la version
-1.14.1, il était installé avec un avis).
+Sans `FEDMP_PAK_SHA256`, le script vérifie `NSXFederation_${V}_site.pak.sha256` de l'étape 7 quand il se trouve à
+côté du pack. Sans l'un ni l'autre, il installe quand même le pack réécrit et affiche `pack checksum: not checked`.
+Enregistrer la somme de contrôle à l'étape 7 et la donner ici est le contrôle recommandé : un fichier `.sha256`
+voyage avec le pack et prouve moins qu'une valeur gardée avec le changement. Pour vérifier aussi les signatures à ce moment, voir
+[Facultatif : vérifier les signatures](#vérification-à-linstallation-étape-9).
 
 ## Mise à niveau vers une nouvelle version
 
@@ -576,7 +519,7 @@ garder), son pack `_site`, et le SHA-256 enregistré de ce pack.
 4. Arrêter puis démarrer le compte, et vérifier qu'il atteint « Collecting » (INSTALL.fr.md, étape 8).
 
 Si les images précédentes ont été supprimées de `vcfops-approved`, les promouvoir à nouveau depuis le dépôt distant
-avec les étapes 3 à 6 de la version précédente ; leurs digests et leurs signatures ne changent pas.
+avec les étapes 3 à 6 de la version précédente ; leurs digests ne changent pas.
 
 ## Désinstaller
 
@@ -598,12 +541,13 @@ plus :
 
 ## Sites sans accès à Internet
 
-Sur un site sans aucun accès à Internet, Artifactory ne peut pas joindre Docker Hub, et `cosign` ne peut pas
-joindre Sigstore depuis l'intérieur. Vérifier sur un hôte connecté, transférer les images sous forme de fichiers, et
-vérifier à l'intérieur que les digests sont toujours ceux qui ont été vérifiés :
+Sur un site sans aucun accès à Internet, Artifactory ne peut pas joindre Docker Hub. Récupérer les images sur un
+hôte connecté, les transférer sous forme de fichiers, et vérifier à l'intérieur que les digests sont toujours ceux
+qui ont été enregistrés :
 
-1. **Hôte connecté.** Exécuter les étapes 3 et 4 directement sur `docker.io/sorinplaton/...`, sans Artifactory.
-   Garder la sortie de `cosign verify`, les deux digests et les notes de version avec le transfert.
+1. **Hôte connecté.** Exécuter l'étape 3 directement sur `docker.io/sorinplaton/...`, sans Artifactory. Garder les
+   deux digests, le SHA-256 du pack et les notes de version avec le transfert. Un site qui vérifie les signatures le
+   fait ici ([Facultatif : vérifier les signatures](#sites-sans-accès-à-internet-et-vérification-des-signatures)).
 2. **Export.** Copier les deux images dans des dossiers avec le transport `dir:`, qui conserve chaque manifeste
    octet pour octet, puis les regrouper dans un seul fichier pour le transfert :
 
@@ -618,9 +562,8 @@ vérifier à l'intérieur que les digests sont toujours ceux qui ont été véri
 3. **Intérieur.** Vérifier le SHA-256 du fichier tar, le décompresser, et faire le push des deux dossiers vers
    `vcfops-approved` avec `skopeo copy --all --preserve-digests dir:<folder> docker://$ART/$APPROVED/<image>:$RELEASE`.
    Vérifier ensuite les digests comme à l'étape 6 : ils doivent correspondre à ceux enregistrés sur l'hôte connecté.
-   Des images qui ont les mêmes digests sont les octets dont les signatures y ont été vérifiées.
+   Des images qui ont les mêmes digests sont les octets qui ont quitté l'hôte connecté.
 4. Exécuter les étapes 7 à 9 telles qu'écrites. La vérification par `FEDMP_PAK_SHA256` n'a besoin d'aucun réseau.
-   Laisser `FEDMP_VERIFY` non défini ou à `0` à l'intérieur, puisque cosign ne peut pas y joindre Sigstore.
 
 Un site qui n'accepte aucun binaire venu de l'extérieur peut construire le pack et son image à partir des sources
 (option B de [INSTALL.fr.md](INSTALL.fr.md)), après avoir relu les sources.
@@ -629,33 +572,214 @@ Un site qui n'accepte aucun binaire venu de l'extérieur peut construire le pack
 
 | Symptôme | Cause et correction |
 | --- | --- |
-| Le digest dans `vcfops-approved` diffère de celui des étapes 3 et 4 | La copie a réécrit l'image, comme l'a fait une copie sans `--all` dans le lab. Refaire la copie avec la commande de l'étape 6 |
-| `cosign verify` : `no signatures found` | Le tag de la signature n'est pas passé. Vérifier que le dépôt distant liste `sha256-<digest>.sig` pour l'image, ou vérifier directement sur `docker.io/sorinplaton/...` depuis une machine qui accède à Internet |
-| `cosign verify` : `none of the expected identities matched` | `SIGNER` nomme un autre tag que celui à partir duquel l'image a été construite, ou l'image n'a pas été construite par le workflow de publication. Comparer avec les notes de version |
+| Le digest dans `vcfops-approved` diffère de celui de l'étape 3 | La copie a réécrit l'image, comme l'a fait une copie sans `--all` dans le lab. Refaire la copie avec la commande de l'étape 6 |
+| `verify_pak.sh` : `pack checksum: MISMATCH` | Le fichier n'est pas celui dont le SHA-256 a été enregistré à l'étape 7. Reprendre le pack `_site` là où l'étape 7 l'a rangé |
 | `toomanyrequests` depuis Artifactory | Limite de Docker Hub sur les récupérations anonymes. Ajouter un compte Docker Hub au dépôt distant |
 | Compte `FAILED` après l'installation, message vide | Le proxy cloud n'a pas pu récupérer l'image. Y lancer la récupération de l'étape 8 |
+
+Les erreurs de la vérification des signatures sont dans
+[Facultatif : vérifier les signatures](#dépannage-de-la-vérification-des-signatures).
+
+## Facultatif : vérifier les signatures
+
+Aucune des étapes 1 à 9 n'a besoin de cette section. Elle ajoute un contrôle par-dessus, pour un site qui le
+souhaite.
+
+Le workflow de publication signe le `.pak`, l'image du pack et l'image de l'adaptateur avec cosign, sans clé : la
+signature nomme ce dépôt, son workflow de publication et le tag de la version, et elle est inscrite dans le journal
+de transparence public de Sigstore. Une image qui ne vient pas de ce workflow échoue à la vérification, même si
+quelqu'un en a fait le push vers Docker Hub avec un jeton volé. VCF Operations ne lit pas ces signatures
+(KB 415279) ; l'organisation les vérifie sur l'hôte de promotion, et le script d'installation peut les vérifier à
+nouveau.
+
+La vérification demande :
+
+- cosign 2.4.1 sur l'hôte de promotion, ou Docker pour l'exécuter en conteneur ;
+- l'accès de l'hôte de promotion à Sigstore, ci-dessous ;
+- les commandes ci-dessous, aux étapes 2, 3 (une fois le pack extrait), 6 et, si on le souhaite, 9.
+
+### Accès réseau pour la vérification des signatures
+
+| Depuis | Vers | Port | Usage |
+| --- | --- | --- | --- |
+| Hôte de promotion | `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev` | TCP 443 | La racine de confiance de Sigstore et le journal de transparence public |
+| Hôte de promotion | `github.com` | TCP 443 | Une seule fois, pour télécharger le paquet de cosign. Il peut aussi passer par un dépôt distant générique d'Artifactory |
+| Hôte de promotion | `ghcr.io` et les hôtes vers lesquels il renvoie le téléchargement des couches | TCP 443 | Seulement quand cosign s'exécute à partir de son image (variante Docker ci-dessous, ou `install/verify_pak.sh` avec `FEDMP_VERIFY=1` sans `cosign` installé). L'image peut aussi passer par un dépôt distant d'Artifactory |
+| Hôte de promotion | `api.github.com` | TCP 443 | Facultatif : la vérification de la provenance de construction (`gh attestation verify`) |
+
+### Outils et paramètres (étape 2)
+
+Installer cosign depuis sa version publiée :
+
+```bash
+# Ubuntu ou Debian
+curl -LO https://github.com/sigstore/cosign/releases/download/v2.4.1/cosign_2.4.1_amd64.deb
+sudo dpkg -i cosign_2.4.1_amd64.deb
+
+# RHEL, Rocky Linux ou AlmaLinux
+sudo rpm -ivh https://github.com/sigstore/cosign/releases/download/v2.4.1/cosign-2.4.1-1.x86_64.rpm
+```
+
+cosign lit le magasin de confiance du système. Si Artifactory utilise un certificat émis par une autorité interne,
+y ajouter cette autorité :
+
+```bash
+sudo cp internal-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates   # RHEL : /etc/pki/ca-trust/source/anchors/ + update-ca-trust
+```
+
+**Docker au lieu de cosign.** Définir cette fonction à côté de la fonction `skopeo` de l'étape 2. `bundle.pem` est
+l'ensemble des autorités publiques plus l'autorité interne d'Artifactory, et `dc/config.json` un fichier de
+connexion Docker pour Artifactory que seul cosign lit :
+
+```bash
+mkdir -p dc && chmod 700 dc
+cat /etc/ssl/certs/ca-certificates.crt certs/ca.crt > bundle.pem     # RHEL : /etc/pki/tls/certs/ca-bundle.crt
+cosign() { docker run --rm --network host -u "$(id -u)" -e HOME=/tmp -e SSL_CERT_FILE=/w/bundle.pem \
+             -e DOCKER_CONFIG=/w/dc -v "$PWD:/w" -w /w ghcr.io/sigstore/cosign/cosign:v2.4.1 "$@"; }
+```
+
+Écrire `dc/config.json` une fois les paramètres de l'étape 2 définis, car il utilise `ART`, `ART_USER` et
+`ART_TOKEN`, et supprimer le dossier `dc` à la fin :
+
+```bash
+printf '{"auths":{"%s":{"auth":"%s"}}}' "$ART" "$(printf '%s:%s' "$ART_USER" "$ART_TOKEN" | base64 -w0)" > dc/config.json
+chmod 600 dc/config.json
+```
+
+Ajouter deux paramètres à ceux de l'étape 2 :
+
+```bash
+SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
+ISSUER=https://token.actions.githubusercontent.com
+```
+
+`SIGNER` et `ISSUER` sont ce que la signature doit indiquer : construit par le workflow de publication de ce
+dépôt, à partir du tag de cette version, sur GitHub Actions. Les notes de version sur GitHub donnent les deux
+mêmes valeurs.
+
+### Vérifier les images (après l'étape 3)
+
+*À exécuter sur : l'hôte de promotion, après l'étape 3, avant l'étape 6.* Les deux vérifications passent par
+Artifactory : cosign lit la signature stockée à côté de chaque image (tag `sha256-<digest>.sig`), et Artifactory la
+sert depuis Docker Hub comme n'importe quel autre tag.
+
+La première vérification porte sur l'image du pack. Son digest couvre chaque octet du `.pak` et de `SHA256SUMS`, si
+bien qu'elle couvre aussi le fichier de l'étape 3 :
+
+```bash
+cosign login $ART -u "$ART_USER" -p "$ART_TOKEN"
+cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
+  $ART/$HUB/sorinplaton/nsxfederation-pak@$PAK_DIGEST > /dev/null && echo "pack image: verified"
+```
+
+La seconde vérification porte sur l'image de l'adaptateur que désigne le pack, avec le `AD_DIGEST` de l'étape 3 :
+
+```bash
+cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
+  $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST > /dev/null && echo "adapter image: verified"
+```
+
+Les deux commandes doivent afficher une ligne qui se termine par `verified`. cosign affiche les contrôles qu'il a
+faits : la signature, le certificat qui nomme `SIGNER`, et l'entrée dans le journal de transparence public. Un
+échec signifie que l'image n'est pas celle que le workflow de publication a construite pour ce tag : s'arrêter et
+ne pas la promouvoir.
+
+À partir de `v1.13.5`, deux autres vérifications sont disponibles. Le SBOM de l'image de l'adaptateur accompagne
+l'image sous forme d'attestation signée (tag `sha256-<digest>.att`, servi par Artifactory comme la signature).
+cosign vérifie l'attestation et peut écrire le SBOM dans un fichier pour l'outil d'analyse de l'étape 5. La
+provenance de construction (SLSA) indique quel commit et quelle exécution du workflow ont construit chaque image.
+La CLI GitHub la vérifie auprès de `api.github.com`, par digest, si bien que la vérification s'applique aussi à la
+copie dans Artifactory :
+
+```bash
+cosign verify-attestation --type cyclonedx --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
+  $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST | jq -r '.payload' | base64 -d | jq '.predicate' > adapter.sbom.cdx.json
+gh attestation verify oci://docker.io/sorinplaton/nsxfederation@$AD_DIGEST -R sorinplaton/vcf-ops-nsx-federation-mp \
+  --signer-workflow sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml
+```
+
+`jq` vient des paquets de la distribution et `gh` de https://cli.github.com. Les deux vérifications ont été testées
+avec `v1.13.5`, la première version qui porte ces attestations.
+
+Les versions jusqu'à `v1.13.2` sont signées avec la clé du projet, et leurs images ne sont que sur `ghcr.io`. Pour
+celles-ci, [INSTALL.fr.md](INSTALL.fr.md#vérification-par-clé-versions-jusquà-v1141) donne les commandes avec `cosign.pub`.
+
+### Copier les signatures (étape 6)
+
+skopeo copie les images, pas leurs signatures. Pour vérifier plus tard les images depuis `vcfops-approved`, par
+exemple à l'étape 9, copier les signatures après la copie skopeo de l'étape 6 :
+
+```bash
+cosign copy $ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST       $ART/$APPROVED/nsxfederation
+cosign copy $ART/$HUB/sorinplaton/nsxfederation-pak@$PAK_DIGEST  $ART/$APPROVED/nsxfederation-pak
+```
+
+### Vérification à l'installation (étape 9)
+
+Par défaut, `install/verify_pak.sh` ne vérifie que la somme de contrôle. Avec `FEDMP_VERIFY=1`, il vérifie aussi la
+signature de l'image de l'adaptateur que désigne le pack, et celle du `.pak` quand son `.sigstore.json` de la
+version GitHub se trouve à côté de lui (un pack `_site` n'en a pas). Il a alors besoin de `cosign`, ou de Docker
+pour exécuter l'image de cosign 2.4.1, et d'un accès à Sigstore et au registre désigné par `FEDMP_IMAGE_REPO`.
+`FEDMP_IMAGE_REPO` et `FEDMP_RELEASE` ne s'appliquent qu'avec `FEDMP_VERIFY=1`. Tout échec arrête l'installation.
+Faire pointer `FEDMP_IMAGE_REPO` vers `vcfops-approved` une fois les signatures copiées ; la valeur par défaut est
+`ghcr.io/sorinplaton/nsxfederation`, où le même digest est signé.
+
+```bash
+export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
+export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy ci-dessus
+export FEDMP_RELEASE=<version, ex. 1.14.2>                            # facultatif : refuse les signatures des autres versions
+install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
+install/install_unsigned.sh NSXFederation_${V}_site.pak
+```
+
+### Sites sans accès à Internet et vérification des signatures
+
+cosign ne peut pas joindre Sigstore depuis l'intérieur d'un site sans accès à Internet. Exécuter les vérifications
+de [Vérifier les images](#vérifier-les-images-après-létape-3) sur l'hôte connecté, sur `docker.io/sorinplaton/...`,
+et garder la sortie de `cosign verify` avec le transfert. À l'intérieur, des images qui ont les mêmes digests sont
+les octets dont les signatures y ont été vérifiées. Laisser `FEDMP_VERIFY` non défini ou à `0` à l'intérieur.
+
+### Dépannage de la vérification des signatures
+
+| Symptôme | Cause et correction |
+| --- | --- |
+| `cosign verify` : `no signatures found` | Le tag de la signature n'est pas passé. Vérifier que le dépôt distant liste `sha256-<digest>.sig` pour l'image, ou vérifier directement sur `docker.io/sorinplaton/...` depuis une machine qui accède à Internet. Dans `vcfops-approved`, les signatures ne sont présentes qu'après `cosign copy` |
+| `cosign verify` : `none of the expected identities matched` | `SIGNER` nomme un autre tag que celui à partir duquel l'image a été construite, ou l'image n'a pas été construite par le workflow de publication. Comparer avec les notes de version |
+| `verify_pak.sh` : `cannot verify: neither cosign nor docker is installed` | `FEDMP_VERIFY=1` est défini sur un hôte sans cosign ni Docker. Installer l'un des deux, ou laisser `FEDMP_VERIFY` non défini |
+
+### Vérifications des signatures testées
+
+Toutes avec cosign 2.4.1, via l'Artifactory du lab (JFrog Container Registry 7.161.26) :
+
+- 2026-11-26 : l'image de l'adaptateur `v1.13.1` (depuis un dépôt distant de `ghcr.io`), signature vérifiée avec
+  la clé de cette version.
+- 2026-11-26 : `v1.13.3`, signatures sans clé de l'image du pack et de l'image de l'adaptateur vérifiées via
+  Artifactory, comme ci-dessus.
+- 2026-11-26 : `v1.13.5`, signatures sans clé des deux images et attestation SBOM signée (46 composants) vérifiées
+  via Artifactory, et provenance de construction de la copie Docker Hub vérifiée avec `gh attestation verify`.
+- 2026-11-26 : `v1.13.6`, les deux signatures sans clé, l'attestation SBOM et la provenance vérifiées. Puis la
+  vérification à l'installation : signatures copiées dans `vcfops-approved` avec `cosign copy`, et `verify_pak.sh`
+  avec `FEDMP_PAK_SHA256`, `FEDMP_VERIFY=1` et `FEDMP_IMAGE_REPO` pointant vers `vcfops-approved` a réussi ; avec
+  la somme de contrôle d'un autre fichier, il a refusé le pack.
+- 2026-11-27 : `v1.13.7`, les deux signatures vérifiées avec Docker seul sur l'hôte de promotion.
 
 ## Ce qui a été testé
 
 Le 2026-11-26, sur un JFrog Container Registry 7.161.26 avec PostgreSQL, derrière nginx avec un certificat émis
-par une autorité de test, avec skopeo 1.25.1 et cosign 2.4.1 :
+par une autorité de test, avec skopeo 1.25.1. Chaque version est aussi passée par la vérification facultative des
+signatures ; ces résultats sont dans [Vérifications des signatures testées](#vérifications-des-signatures-testées).
 
 - Une image Docker Hub récupérée via un dépôt distant Docker Hub : même digest que sur Docker Hub.
 - L'image publiée de l'adaptateur `v1.13.1` récupérée via un dépôt distant (de `ghcr.io`, le seul emplacement où elle
-  était publiée à ce moment), et sa signature vérifiée via Artifactory, avec la clé de cette version.
-- La version `v1.13.3`, la première publiée sur Docker Hub, passée par les étapes 3, 4, 6 et 7 telles qu'écrites :
-  image du pack récupérée via le dépôt distant Docker Hub et pack extrait (somme de contrôle OK), signatures sans
-  clé de l'image du pack et de l'image de l'adaptateur vérifiées via Artifactory, les deux images promues avec les
-  mêmes digests (`nsxfederation-pak` `sha256:1ff264cf...`, `nsxfederation` `sha256:bd533626...`), pack réécrit
-  vers le dépôt des images approuvées avec le digest de l'adaptateur inchangé.
+  était publiée à ce moment).
+- La version `v1.13.3`, la première publiée sur Docker Hub, passée par les étapes 3, 6 et 7 telles qu'écrites :
+  image du pack récupérée via le dépôt distant Docker Hub et pack extrait (somme de contrôle OK), les deux images
+  promues avec les mêmes digests (`nsxfederation-pak` `sha256:1ff264cf...`, `nsxfederation` `sha256:bd533626...`),
+  pack réécrit vers le dépôt des images approuvées avec le digest de l'adaptateur inchangé.
 - Les deux images copiées dans un dépôt local avec `skopeo copy --all --preserve-digests` : mêmes digests. Sans
   `--all`, l'image du pack est sortie avec un autre digest ; c'est pourquoi l'étape 6 l'utilise.
 - Le pack extrait de l'image du pack dans Artifactory, somme de contrôle OK, et réécrit avec `repack.py` vers le
   dépôt local.
-- La version `v1.13.5`, la première avec des attestations, via l'Artifactory du lab (JFrog Container Registry
-  7.161.26, dépôt distant Docker Hub) : signatures sans clé des deux images et attestation
-  SBOM signée (46 composants) vérifiées via Artifactory, et provenance de construction de la copie Docker Hub
-  vérifiée avec `gh attestation verify`.
 - Docker seul, avec Docker Engine 29.6.2 et le magasin d'images containerd : les deux images `v1.13.5` récupérées
   sur Docker Hub par digest, taguées et envoyées (push) vers un registre de test ont gardé leurs digests. Le pack
   extrait avec `docker create` et `docker cp` a passé sa somme de contrôle.
@@ -663,13 +787,11 @@ par une autorité de test, avec skopeo 1.25.1 et cosign 2.4.1 :
   vers un registre de test, mêmes digests. Via `oci-archive:`, l'image du pack est sortie avec un autre digest.
 - `verify_pak.sh` avec `FEDMP_PAK_SHA256` : la bonne valeur passe, toute autre valeur arrête l'installation, avec
   et sans `FEDMP_VERIFY`.
-- La version `v1.13.6` via l'Artifactory du lab, étapes 2 à 7 telles qu'écrites : image du pack `sha256:e241b3f2...`
-  et image de l'adaptateur `sha256:15cd0535...`, les deux signatures sans clé, l'attestation SBOM et la provenance
-  vérifiées, les deux images promues avec les mêmes digests, pack réécrit avec le digest de l'adaptateur
-  inchangé. Puis la vérification de l'étape 9 avant l'activation de l'option : signatures copiées dans
-  `vcfops-approved` avec `cosign copy`, et `verify_pak.sh` avec `FEDMP_PAK_SHA256`, `FEDMP_VERIFY=1` et
-  `FEDMP_IMAGE_REPO` pointant vers `vcfops-approved` a réussi ; avec la somme de contrôle d'un autre fichier, il a
-  refusé le pack.
+- La version `v1.13.6` via l'Artifactory du lab, étapes 2 à 7 : image du pack `sha256:e241b3f2...` et image de
+  l'adaptateur `sha256:15cd0535...`, les deux images promues avec les mêmes digests, pack réécrit avec le digest de
+  l'adaptateur inchangé. La vérification de l'étape 9 avant l'activation de l'option a été faite avec la
+  vérification facultative des signatures ([Vérifications des signatures testées](#vérifications-des-signatures-testées)) ;
+  avec la somme de contrôle d'un autre fichier, elle a refusé le pack.
 
 Le 2026-11-27, avec VCF Operations 9.1.2.0 et Docker seul sur l'hôte de promotion (Docker Engine 29.6.2, sans
 skopeo) :
@@ -683,8 +805,8 @@ skopeo) :
 - Sans lecture anonyme : avec le pack pointant vers un dépôt qui refuse les récupérations anonymes, le compte a
   échoué (`Failed to download image`) ; après une récupération avec un identifiant en root sur le proxy cloud,
   puis une déconnexion, il a démarré et collecté.
-- La version `v1.13.7`, la première sur la base Wolfi, via l'Artifactory du lab avec Docker seul : les deux
-  signatures vérifiées, les deux images promues avec les mêmes digests, récupération par le proxy cloud sans
+- La version `v1.13.7`, la première sur la base Wolfi, via l'Artifactory du lab avec Docker seul : les deux images
+  promues avec les mêmes digests, récupération par le proxy cloud sans
   identifiant, installation du pack `_site`, et compte en collecte depuis `vcfops-approved` avec des métriques sur
   chaque objet.
 

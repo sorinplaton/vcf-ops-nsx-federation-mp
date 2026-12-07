@@ -77,7 +77,7 @@ a release does not change the content of the pack.
    nothing is published as a release before the last step, and a failed run can be started again with
    `gh run rerun <id> --failed` once the cause is fixed.
 4. Check the draft release: the assets, and the digests in its notes. The workflow already verified every
-   signature against its own identity, the way [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md#4-verify-the-signatures) does.
+   signature against its own identity, the way [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md#optional-check-the-signatures) does.
 5. Releases up to `v1.14.1` only: add the key signatures (below). From `v1.14.2`, skip this step.
 6. Publish: `gh release edit v<release> --draft=false --latest`.
 7. Update the release numbers in Option A of `docs/INSTALL.md` and `docs/INSTALL.fr.md`, and commit.
@@ -239,7 +239,7 @@ signature.
 
 ### 7. Verify as a user would
 
-Verify with the public key only, the way [Option A](INSTALL.md#verify-the-signatures-recommended) tells users
+Verify with the public key only, the way the [optional signature check](INSTALL.md#optional-check-the-signatures) tells users
 to. Both must pass before the release is published:
 
 ```bash

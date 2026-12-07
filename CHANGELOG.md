@@ -4,7 +4,15 @@ Each release has a tag `v<version>`; the commit messages give the details.
 
 ## Unreleased
 
-Docs and tests only; no change to the pack or the adapter image.
+Install scripts, docs and tests; no change to the pack or the adapter image.
+
+- Cosign is optional. `install/verify_pak.sh` (called by `install/install_unsigned.sh`) checks by default the
+  SHA-256 of the pack, against `FEDMP_PAK_SHA256` or a `SHA256SUMS` file next to it, and reads the adapter image
+  digest from the pack: no cosign, no Docker, no network. The signature check runs only with `FEDMP_VERIFY=1`
+  (`auto` is kept as another name for it). A rewritten `_site` pack without a recorded checksum is no longer refused.
+- Install guides (EN, FR), README and diagrams: no install path needs cosign. The signature checks are in an
+  "Optional: check the signatures" section at the end of `INSTALL.md` and `INSTALL-ENTERPRISE.md`. Releases are
+  still signed keyless with Sigstore.
 
 - `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the stricter signature check of a
   rewritten pack, the new NSX calls, the two values that change meaning, the new properties, the time limit of a

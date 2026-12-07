@@ -226,15 +226,16 @@ opens and when it cancels.
 - [ ] Each alert opens on the object named in the table and cancels when the fault is undone.
 - [ ] An NSX federation alarm that opens on its own during the beta shows as its named alert ("NSX alarm: ...").
 
-### 2.8 Signature check of the released pack
+### 2.8 Signature check of the released pack (optional)
 
-On a host with access to `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev`, `ghcr.io` and
-`pkg-containers.githubusercontent.com`:
+The install does not need this check. It needs cosign, or Docker to run it, and is described in
+[INSTALL.md](INSTALL.md#optional-check-the-signatures). On a host with access to `tuf-repo-cdn.sigstore.dev`,
+`rekor.sigstore.dev`, `ghcr.io` and `pkg-containers.githubusercontent.com`:
 
 ```bash
 mkdir -p ~/verify && cd ~/verify
 curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.13.7/NSXFederation_1.13.0.pak
-~/vcf-ops-nsx-federation-mp/install/verify_pak.sh NSXFederation_1.13.0.pak
+FEDMP_VERIFY=1 ~/vcf-ops-nsx-federation-mp/install/verify_pak.sh NSXFederation_1.13.0.pak
 ```
 
 - [ ] Expected (no `.sigstore.json` next to the pack): `adapter image signature: verified (ghcr.io/sorinplaton/
@@ -251,7 +252,7 @@ curl -fsSLO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/do
 | Install (2.5) | `installed: 1.14.0`, the setting off again, the account restarted and collecting; exit code 0 |
 | VCF Operations (2.6) | same objects, no duplicate, new properties filled, no new alert |
 | Alerts (2.7) | each fault opens its alert on its object, and the alert cancels |
-| Signature check (2.8) | `adapter image signature: verified` |
+| Signature check (2.8, optional) | `adapter image signature: verified` |
 
 ## What only the lab could confirm
 
@@ -273,7 +274,7 @@ The beta keeps every object key and metric name, so a rollback keeps the objects
 properties stop being updated and keep their last value.
 
 1. Get the pack of the release to go back to (`NSXFederation_1.13.0.pak` of `v1.13.7`, from the GitHub release or the
-   registry of the lab), with its `.sigstore.json` for the signature check.
+   registry of the lab), with its checksum, and its `.sigstore.json` only for the optional signature check.
 2. `install/install_unsigned.sh NSXFederation_1.13.0.pak` from the beta clone, and upload that file in the UI while it
    waits, ticking "Install the PAK file even if it is already installed" (its pack version, 1.13.0, is lower than the
    installed one) and "Ignore the PAK file signature checking". The script switches the setting on and off, sees
