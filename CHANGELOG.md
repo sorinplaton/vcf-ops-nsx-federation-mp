@@ -40,6 +40,10 @@ Release 1.14.2 was tagged and built but not published: the Wolfi base of its ada
 - `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the pack check before and from
   1.14.3, the new NSX calls, the two values that change meaning, the new properties, the time limit of a cycle, the
   rollback).
+- `docs/OPERATIONS.md`: where the adapter logs are on the cloud proxy. The cloud proxy mounts a folder of its own,
+  `/usr/lib/vmware-vcops/user/log/adapters/NSXFederation/<id>/` (mode 750, the adapter user), over `/var/log` in
+  the adapter container, so the mode the image sets since 1.14.2 applies only where the container runs without it
+  (lab, VCF Operations 9.1.2). Documentation only: the image of 1.14.3 is unchanged.
 - Tests: `install/diagnostics.py` runs end to end against the fake Suite API: it sends no change, writes no
   credential to its report, reads every page of open alerts and names the problems it finds.
   `install/cluster_ca.py` runs against a fake ssh, docker and Suite API.
