@@ -464,6 +464,37 @@ python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak       
 python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak --delete   # delete the orphans
 ```
 
+### Upgrade from 1.14.1 or 1.14.2 to 1.14.3
+
+Object keys, metric names and the alert, symptom and recommendation definitions are those of 1.14.2, so every object
+keeps its history and `cleanup_content.py` deletes nothing. The adapter image changes its base (OpenSSL 4.0.4).
+Release 1.14.2 was not published; a site that installed its draft upgrades the same way. What to check:
+
+- **The install scripts of 1.14.3.** Take `install/` from the tag `v1.14.3`: the pack check of the older scripts
+  refuses a rewritten pack that has no `FEDMP_PAK_SHA256`. With the new scripts:
+  - `FEDMP_VERIFY=auto` now means the signature check on, which needs cosign or Docker and access to Sigstore. A
+    shell profile or a runbook that sets `auto` (the old default) should drop it, or set `0`.
+  - Any value other than `0`, `1` or `auto` stops the install.
+  - `FEDMP_VERIFY=0` no longer skips the checksum. A `<pack>.sha256` next to the pack is always checked: one left
+    over from an earlier build or rewrite stops the install with `MISMATCH`. Write it again at step 7 of
+    [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), or set `FEDMP_PAK_SHA256`, which takes precedence.
+  - A pack with no checksum at all is still installed, with the warning `pack checksum: not checked`.
+- **Enterprise path.** Promote the new adapter image as in steps 3 to 7: its digest changes. Then, before the
+  install, test the pull of the new digest on every cloud proxy of the collector group:
+
+  ```bash
+  python3 install/cluster_ca.py --pak NSXFederation_1.14.3_site.pak --hosts members.txt --ca internal-ca.crt --check
+  ```
+
+  The CA file stays from the previous release; only the image is new. A member that answers `FAILED` cannot start
+  the adapter after the upgrade ([INSTALL-ENTERPRISE.md, Collector groups](INSTALL-ENTERPRISE.md#collector-groups)).
+- **The upload.** The pack version goes from 1.14.2 (or 1.14.1) to 1.14.3, so VCF Operations takes it as an upgrade;
+  "Install the PAK file even if it is already installed" is not needed.
+
+A rollback installs the previous `_site` pack as in
+[Roll back to the previous release](INSTALL-ENTERPRISE.md#roll-back-to-the-previous-release), with the
+`install/` scripts of 1.14.3: they install an older pack on its recorded checksum.
+
 ### Upgrade from 1.13.x to 1.14.x
 
 Object keys and metric names are unchanged, so every object keeps its history. What changes for the person who

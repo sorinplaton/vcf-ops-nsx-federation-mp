@@ -34,6 +34,8 @@ Release 1.14.2 was tagged and built but not published: the Wolfi base of its ada
 - Install guides (EN, FR), README, SECURITY.md and diagrams: no install path needs cosign; the signature checks are
   in an "Optional: check the signatures" section at the end of `INSTALL.md` and `INSTALL-ENTERPRISE.md`. Releases
   are still signed keyless with Sigstore, with an SBOM and provenance. The guides name release 1.14.3.
+- `docs/OPERATIONS.md`: "Upgrade from 1.14.1 or 1.14.2 to 1.14.3" (the install scripts to take, what changes in
+  the pack check, the pull test of the new digest on every member of the collector group).
 - `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the pack check before and from
   1.14.3, the new NSX calls, the two values that change meaning, the new properties, the time limit of a cycle, the
   rollback).
