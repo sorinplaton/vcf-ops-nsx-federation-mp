@@ -1,5 +1,8 @@
 """install/verify_pak.sh itself, with a fake cosign on the PATH (no network, no registry).
 
+By default the script needs no cosign: it checks the checksum and reads the pack. The signature check is optional
+(FEDMP_VERIFY=1).
+
 The fake logs its arguments and ends with the exit code of COSIGN_BLOB_RC (verify-blob) or COSIGN_IMAGE_RC (verify).
 The packs are built here: a zip that holds adapter.zip, which holds the .conf naming the adapter image."""
 import hashlib
@@ -46,9 +49,145 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-# ---- a released pack
+# ---- the default: no cosign, no Docker, no network
+def run_without_cosign(tmp_path, pak, **env):
+    """PATH holds only what the default check needs: no cosign and no docker can be found."""
+    shim = tmp_path / "nocosign"
+    shim.mkdir(exist_ok=True)
+    for tool in ("python3", "sha256sum", "awk", "cut", "tr", "grep", "dirname", "basename"):
+        src = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip()
+        if src and not (shim / tool).exists():
+            (shim / tool).symlink_to(src)
+    full = {k: v for k, v in os.environ.items() if not k.startswith("FEDMP_")}
+    full.update(PATH=str(shim), **env)
+    return subprocess.run(["/bin/bash", SCRIPT, str(pak)], env=full, capture_output=True, text=True, timeout=60)
+
+
+def test_by_default_a_released_pack_installs_without_cosign(tmp_path):
+    r = run_without_cosign(tmp_path, make_pak(tmp_path, bundle=True))
+    assert r.returncode == 0, r.stderr
+    assert f"adapter image: ghcr.io/sorinplaton/nsxfederation@{DIGEST}" in r.stdout
+    assert "signatures: not checked" in r.stdout
+
+
+def test_by_default_a_rewritten_pack_installs_on_its_recorded_checksum_without_cosign(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256=sha(p).upper())
+    assert r.returncode == 0, r.stderr
+    assert "matches the recorded value" in r.stdout and "registry.example.test/vcfops-approved/nsxfederation@" in r.stdout
+
+
+def test_by_default_a_rewritten_pack_without_a_recorded_checksum_still_installs(tmp_path):
+    r, calls = run(tmp_path, make_pak(tmp_path, image=OTHER))
+    assert r.returncode == 0, r.stderr
+    assert calls == [] and "pack checksum: not checked" in r.stdout and "WARNING: no checksum was checked" in r.stderr
+
+
+def test_the_sha256sums_next_to_the_pack_is_checked(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / "SHA256SUMS").write_text(f"{sha(p)}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and "matches SHA256SUMS" in r.stdout, r.stderr
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "MISMATCH" in r.stderr and "SHA256SUMS" in r.stderr
+
+
+def test_the_sha256_file_of_the_github_release_is_checked(tmp_path):
+    p = make_pak(tmp_path)
+    side = tmp_path / (p.name + ".sha256")
+    side.write_text(f"{sha(p)}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and f"matches {side.name}" in r.stdout, r.stderr
+    side.write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
+def test_a_sha256sums_that_does_not_list_the_pack_is_ignored_with_a_warning(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  NSXFederation_1.0.0.pak\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and "pack checksum: not checked" in r.stdout, r.stderr
+    assert "does not list NSXFederation_9.9.9.pak" in r.stderr and "WARNING: no checksum was checked" in r.stderr
+
+
+def test_the_sha256_file_counts_whatever_name_its_line_gives(tmp_path):
+    p = make_pak(tmp_path)
+    side = tmp_path / (p.name + ".sha256")
+    for text in (f"{sha(p)}\n", f"{sha(p)}  renamed.pak\n", f"{sha(p).upper()}  {p.name}\r\n"):
+        side.write_text(text)
+        r = run_without_cosign(tmp_path, p)
+        assert r.returncode == 0 and f"matches {side.name}" in r.stdout, (text, r.stderr)
+    side.write_text(f"{'0' * 64}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
+def test_a_sha256_file_without_a_checksum_stops_the_install(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / (p.name + ".sha256")).write_text("see the release page\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "holds no SHA-256" in r.stderr
+
+
+def test_the_sha256_file_wins_over_sha256sums(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / (p.name + ".sha256")).write_text(f"{sha(p)}  {p.name}\n")
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and f"matches {p.name}.sha256" in r.stdout, r.stderr
+
+
+def test_sha256sums_with_windows_line_ends_is_read(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / "SHA256SUMS").write_bytes(f"{sha(p)}  {p.name}\r\n".encode())
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and "matches SHA256SUMS" in r.stdout, r.stderr
+
+
+def test_the_recorded_checksum_may_be_pasted_as_sha256sum_prints_it(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    for value in (f"{sha(p)} ", f"{sha(p)}  {p.name}"):
+        r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256=value)
+        assert r.returncode == 0 and "matches the recorded value" in r.stdout, (value, r.stderr)
+    r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256="abc")
+    assert r.returncode == 1 and "is not a SHA-256" in r.stderr
+
+
+def test_a_checksum_file_still_counts_with_the_signature_check_off(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    (tmp_path / (p.name + ".sha256")).write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p, FEDMP_VERIFY="0")
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
+def test_an_unknown_verify_value_is_refused(tmp_path):
+    for value in ("false", "no", "off", "AUTO", "2"):
+        r, calls = run(tmp_path, make_pak(tmp_path), FEDMP_VERIFY=value)
+        assert r.returncode == 1 and calls == [] and "FEDMP_VERIFY must be 0" in r.stderr, value
+
+
+def test_the_expected_release_is_ignored_without_the_signature_check(tmp_path):
+    r, calls = run(tmp_path, make_pak(tmp_path), FEDMP_RELEASE="latest")
+    assert r.returncode == 0 and calls == [], r.stderr
+
+
+def test_the_recorded_checksum_wins_over_sha256sums(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256=sha(p))
+    assert r.returncode == 0 and "matches the recorded value" in r.stdout, r.stderr
+
+
+def test_without_cosign_or_docker_the_optional_check_says_what_is_missing(tmp_path):
+    r = run_without_cosign(tmp_path, make_pak(tmp_path), FEDMP_VERIFY="1")
+    assert r.returncode == 1 and "neither cosign nor docker" in r.stderr
+
+
+# ---- the optional signature check, FEDMP_VERIFY=1
 def test_a_released_pack_with_its_bundle_has_both_signatures_checked(tmp_path):
-    r, calls = run(tmp_path, make_pak(tmp_path, bundle=True))
+    r, calls = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_VERIFY="1")
     assert r.returncode == 0, r.stderr
     assert [c.split()[0] for c in calls] == ["verify-blob", "verify"]
     assert "pack signature: verified" in r.stdout and f"adapter image signature: verified (ghcr.io/sorinplaton/nsxfederation@{DIGEST})" in r.stdout
@@ -59,45 +198,37 @@ def test_a_released_pack_with_its_bundle_has_both_signatures_checked(tmp_path):
 
 
 def test_a_released_pack_whose_pack_signature_fails_is_refused(tmp_path):
-    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), blob_rc=1)
+    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), blob_rc=1, FEDMP_VERIFY="1")
     assert r.returncode == 1 and "pack signature: FAILED" in r.stderr and "Not installing" in r.stderr
 
 
 def test_a_released_pack_whose_image_signature_fails_is_refused(tmp_path):
-    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), image_rc=1)
+    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), image_rc=1, FEDMP_VERIFY="1")
     assert r.returncode == 1 and "adapter image signature: FAILED" in r.stderr
 
 
 def test_removing_the_bundle_of_a_released_pack_does_not_skip_the_image_check(tmp_path):
-    r, calls = run(tmp_path, make_pak(tmp_path))
+    r, calls = run(tmp_path, make_pak(tmp_path), FEDMP_VERIFY="1")
     assert r.returncode == 0, r.stderr
     assert [c.split()[0] for c in calls] == ["verify"] and "pack signature: not checked" in r.stdout
-    r, _ = run(tmp_path, make_pak(tmp_path), image_rc=1)
+    r, _ = run(tmp_path, make_pak(tmp_path), image_rc=1, FEDMP_VERIFY="1")
     assert r.returncode == 1
 
 
 def test_the_expected_release_is_part_of_the_identity(tmp_path):
-    r, calls = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_RELEASE="1.14.0")
+    r, calls = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_RELEASE="1.14.0", FEDMP_VERIFY="1")
     assert r.returncode == 0, r.stderr
     assert all("release\\.yml@refs/tags/v1\\.14\\.0$" in c for c in calls)
-    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_RELEASE="latest")
+    r, _ = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_RELEASE="latest", FEDMP_VERIFY="1")
     assert r.returncode == 1 and "FEDMP_RELEASE must look like" in r.stderr
 
 
-# ---- a pack no signature covers: a rewritten pack, a build of your own, or a tampered pack repointed at another registry
-def test_a_pack_that_names_another_registry_and_has_no_bundle_is_refused(tmp_path):
-    r, calls = run(tmp_path, make_pak(tmp_path, image=OTHER))
-    assert r.returncode == 1 and calls == []
-    assert "cannot be verified" in r.stderr and "FEDMP_PAK_SHA256" in r.stderr and "FEDMP_VERIFY=0" in r.stderr
+def test_auto_is_kept_as_another_name_for_the_signature_check(tmp_path):
+    r, calls = run(tmp_path, make_pak(tmp_path, bundle=True), FEDMP_VERIFY="auto")
+    assert r.returncode == 0 and [c.split()[0] for c in calls] == ["verify-blob", "verify"], r.stderr
 
 
-def test_it_is_accepted_on_the_checksum_the_organisation_recorded(tmp_path):
-    p = make_pak(tmp_path, image=OTHER)
-    r, calls = run(tmp_path, p, FEDMP_PAK_SHA256=sha(p).upper())
-    assert r.returncode == 0, r.stderr
-    assert calls == [] and "matches the recorded value" in r.stdout and "accepted on its checksum" in r.stdout
-
-
+# ---- checksums
 def test_a_wrong_checksum_stops_everything_even_with_the_check_switched_off(tmp_path):
     p = make_pak(tmp_path, image=OTHER)
     for extra in ({}, {"FEDMP_VERIFY": "0"}, {"FEDMP_VERIFY": "1"}):
@@ -105,9 +236,10 @@ def test_a_wrong_checksum_stops_everything_even_with_the_check_switched_off(tmp_
         assert r.returncode == 1 and calls == [] and "MISMATCH" in r.stderr
 
 
-def test_it_is_installed_without_a_check_only_when_asked_on_purpose(tmp_path):
-    r, calls = run(tmp_path, make_pak(tmp_path, image=OTHER), FEDMP_VERIFY="0")
-    assert r.returncode == 0 and calls == [] and "signature check skipped (FEDMP_VERIFY=0)" in r.stdout
+def test_no_cosign_call_is_made_unless_asked(tmp_path):
+    for extra in ({}, {"FEDMP_VERIFY": "0"}):
+        r, calls = run(tmp_path, make_pak(tmp_path, bundle=True), **extra)
+        assert r.returncode == 0 and calls == [] and "signatures: not checked" in r.stdout, r.stderr
 
 
 def test_required_mode_checks_the_image_of_any_pack_in_the_registry_named(tmp_path):

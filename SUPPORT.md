@@ -12,8 +12,9 @@ signature checking" ticked in the UI. In place of that signature:
 - every release is built by the release workflow from a `v*` tag and signed keyless with Sigstore (the pack, the
   adapter image and the pack image), with a build provenance attestation and an SBOM
   ([SECURITY.md](SECURITY.md#supply-chain));
-- `install/verify_pak.sh` checks those signatures before anything is changed in VCF Operations, and refuses a pack
-  it cannot check unless its checksum is given or the check is switched off on purpose;
+- `install/verify_pak.sh` checks the checksum of the pack before anything is changed in VCF Operations; checking
+  the signatures as well is optional (`FEDMP_VERIFY=1`, needs cosign or Docker), see
+  [docs/INSTALL.md](docs/INSTALL.md#optional-check-the-signatures);
 - `install/install_unsigned.sh` switches the setting on just before the upload and off again however it ends;
 - an organisation that takes no outside binary can build the pack and its image from the source
   (Option B of [docs/INSTALL.md](docs/INSTALL.md)), or promote the release through its own registry

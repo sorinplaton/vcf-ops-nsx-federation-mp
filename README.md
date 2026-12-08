@@ -4,7 +4,7 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-The pack version and the latest release are 1.14.2. The release number changes with every publication, and the
+The pack version and the latest release are 1.14.3. The release number changes with every publication, and the
 pack version changes only with the content of the pack, so the two can differ: releases 1.13.1 to 1.13.7 carry
 pack 1.13.0.
 
@@ -97,14 +97,14 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `tools/image_lock.sh` | Writes `pack/image-requirements.txt`, the Python packages of a built adapter image, which CI audits |
 | `tools/schemas/` | The SDK schema files for alert definitions and traversal specs. They must stay out of `pack/content` (see the blog) |
 | `tooling/Dockerfile` | An image with the SDK tools (`mp-init`, `mp-test`, `mp-build`) |
-| `install/` | Scripts for the scripted install of an unsigned pack (with the signature check of `verify_pak.sh`), the per-federation groups, the notification rule and the diagnostics |
+| `install/` | Scripts for the scripted install of an unsigned pack (with the checksum check of `verify_pak.sh`, and an optional signature check), the per-federation groups, the notification rule and the diagnostics |
 | `tests/` | Test suite with a mock NSX (an anonymised recording of a small federation). `test_alerts_fire.py` injects one fault at a time and checks, with the offline evaluator `alert_engine.py`, that each alert definition fires on its object (85 of 87; the other two use dynamic thresholds only, which VCF Operations learns from history) |
 | `docs/FEATURES.md`, `docs/FEATURES.fr.md` | Every object type, metric, property and alert of the pack, in English and in French (generated) |
 | `docs/INSTALL.md` | Install guide: checklist and the commands for each step, with the machine they run on ([French](docs/INSTALL.fr.md)) |
 | `tools/gen_diagrams.py` | Draws the diagrams of the install guides and of the release guide into `docs/img`, in English and French |
 | `tools/gen_quick_diagram.py` | Draws the diagram of `docs/INSTALL-QUICK.md` (`docs/img/quick-install-flows.svg` and its French version) |
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
-| `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: verify, scan, promote, install ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
+| `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: pull, scan, promote, install, with an optional signature check ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
 | `docs/BETA-LAB.md` | The lab test of 1.14.0 (as the beta 1.14.0-beta.1): checklist, findings, and the rollback to 1.13.x |
 | `docs/RELEASE.md` | Maintainer guide: the release workflow (tag, build, keyless signatures, ghcr.io and Docker Hub), the manual fallback, and what to do if the signing key is lost |
@@ -171,8 +171,10 @@ The pack can be installed in three ways:
 
 Releases are built by a GitHub workflow from a Git tag and signed keyless with Sigstore: the signature names this
 repository, the release workflow and the tag. Each release also carries SLSA build provenance and a signed SBOM of
-the adapter image. [SECURITY.md](SECURITY.md#supply-chain) describes the checks. From 1.14.2 releases are signed
-keyless only; `cosign.pub`, kept at the tag `v1.14.1`, serves the releases up to 1.14.1.
+the adapter image. The install needs only the checksum of the pack. Checking the signatures is optional and needs
+cosign: [docs/INSTALL.md](docs/INSTALL.md#optional-check-the-signatures) shows how, and
+[SECURITY.md](SECURITY.md#supply-chain) describes the checks. From 1.14.2 releases are signed keyless only;
+`cosign.pub`, kept at the tag `v1.14.1`, serves the releases up to 1.14.1.
 
 The pack is not signed by Broadcom, so VCF Operations 9 refuses it until "Allow unsigned PAK installation" is
 turned on (Broadcom KB 415279: in the admin console; also through CaSA, the cluster administration API of VCF
@@ -184,13 +186,14 @@ Integrations, Repository with "Ignore the PAK file signature checking", then tur
 
 The upload itself is always done in the UI: the CaSA upload API of VCF Operations refuses a pack without a Broadcom
 signature even while the setting is on (tested on 9.1.2). `install/install_unsigned.sh` does everything around that
-step, with Python `requests` and the local `admin` account, and no browser: it checks the signatures, turns the
-setting on through the CaSA API, waits while you upload the pack in the UI, turns the setting off again however it
-ends, stops and starts the NSX Federation accounts, and deletes the definitions an older version left behind:
+step, with Python `requests` and the local `admin` account, and no browser: it checks the checksum of the pack
+(and, with `FEDMP_VERIFY=1`, the optional signature check), turns the setting on through the CaSA API, waits while
+you upload the pack in the UI, turns the setting off again however it ends, stops and starts the NSX Federation
+accounts, and deletes the definitions an older version left behind:
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
-# a released pack is checked by its signatures; a pack you built yourself by the checksum you give
+# the pack is checked against FEDMP_PAK_SHA256, or else against a <pack>.sha256 or SHA256SUMS file next to it
 export FEDMP_PAK_SHA256=$(sha256sum pack/build/NSXFederation_<version>.pak | cut -d' ' -f1)
 install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # then upload the file in the UI as it says
 ```

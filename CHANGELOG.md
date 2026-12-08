@@ -2,15 +2,44 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## Unreleased
+## 1.14.3 (not released yet)
 
-Docs and tests only; no change to the pack or the adapter image.
+Pack version 1.14.3. The adapter code, the object model and the alert, symptom and recommendation definitions are
+those of 1.14.2, so an upgrade keeps every object and its history. The adapter image changes its base only; the
+install scripts and the install guides change more.
 
-- `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the stricter signature check of a
-  rewritten pack, the new NSX calls, the two values that change meaning, the new properties, the time limit of a
-  cycle, the rollback).
+Release 1.14.2 was tagged and built but not published: the Wolfi base of its adapter image carries OpenSSL 4.0.3-r8
+(below). 1.14.3 replaces it; the 1.14.2 tag and draft stay as they are, and nothing is published under 1.14.2.
+
+- Adapter image: the Wolfi base moves to `sha256:cc7d4006ee76…`, which carries OpenSSL 4.0.4-r0. The previous base
+  had 4.0.3-r8, with two HIGH denial-of-service issues in QUIC handling (CVE-2026-107494, CVE-2026-124709) that
+  stopped the Trivy gate of the build. The adapter talks HTTPS over TCP, not QUIC.
+- Cosign is optional at install. `install/verify_pak.sh` (called by `install/install_unsigned.sh`) checks by
+  default the SHA-256 of the pack and reads the adapter image digest from it: no cosign, no Docker, no network.
+  - The checksum is `FEDMP_PAK_SHA256` when set (it may be pasted as `sha256sum` prints it); else `<pack>.sha256`
+    next to the pack, whatever name its line gives (a `.sha256` without a SHA-256 stops the install); else a
+    `SHA256SUMS` next to the pack that lists it. Windows line ends are ignored.
+  - Without any of them the pack is installed with `pack checksum: not checked` and a warning. Up to 1.14.2 the
+    scripts refused a rewritten (`_site`) pack without `FEDMP_PAK_SHA256`, and checked the signatures of a released
+    pack by default.
+  - The signature check runs only with `FEDMP_VERIFY=1`. `auto`, the default up to 1.14.2, is now another name for
+    `1`: a host that sets `FEDMP_VERIFY=auto` needs cosign or Docker and access to Sigstore. Any other value is
+    refused. `FEDMP_RELEASE` is read only with `FEDMP_VERIFY=1`.
+  - `FEDMP_VERIFY=0` no longer skips the checksum: a stale `.sha256` of the original file next to a rewritten pack
+    now stops the install (`MISMATCH`). Remove it, or set `FEDMP_PAK_SHA256`.
+- Collector groups: `install/cluster_ca.py` puts the CA of the registry in `/etc/docker/certs.d/<registry>/` on
+  every cloud proxy of a collector group over SSH, and tests an anonymous pull of the adapter image by digest on each
+  one (`--check` writes nothing). INSTALL-ENTERPRISE step 8 now applies to every member of the group. The Custom CA
+  field of the cloud proxy OVA does not reach Docker: tested in the lab in December 2026.
+- Install guides (EN, FR), README, SECURITY.md and diagrams: no install path needs cosign; the signature checks are
+  in an "Optional: check the signatures" section at the end of `INSTALL.md` and `INSTALL-ENTERPRISE.md`. Releases
+  are still signed keyless with Sigstore, with an SBOM and provenance. The guides name release 1.14.3.
+- `docs/OPERATIONS.md`: "Upgrade from 1.13.x to 1.14.x" (the new install path, the pack check before and from
+  1.14.3, the new NSX calls, the two values that change meaning, the new properties, the time limit of a cycle, the
+  rollback).
 - Tests: `install/diagnostics.py` runs end to end against the fake Suite API: it sends no change, writes no
   credential to its report, reads every page of open alerts and names the problems it finds.
+  `install/cluster_ca.py` runs against a fake ssh, docker and Suite API.
 
 ## 1.14.2 (2026-11-30)
 

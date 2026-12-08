@@ -21,7 +21,7 @@ COPY app app
 # distribution: python-3.11 is the
 # current 3.11 build at the time of the image build, the same minor version as the SDK stage, so the compiled
 # packages copied from it load unchanged.
-FROM cgr.dev/chainguard/wolfi-base@sha256:4cf5932a0f95a88af352f77e4efa67480cab0e1f7a48f0eddca3cce003a7c0fb
+FROM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
 # commands.cfg calls /usr/local/bin/python, where the SDK image has it. The SDK logs to /var/log (server.log,
 # adapter.log) as aria-ops-adapter-user; its own base image makes /var/log writable by everyone (mode 777). Here
 # only that user may write there. If /var/log is not writable, the SDK logs to standard error instead.

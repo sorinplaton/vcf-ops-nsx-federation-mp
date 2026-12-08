@@ -3,8 +3,8 @@
 # its UI. The CaSA upload API refuses a pack without a Broadcom signature even while "Allow unsigned PAK installation"
 # is on (VCF Operations 9.1.2), so the upload is done in the UI; this script does everything around it:
 #
-# 1. checks the signatures with verify_pak.sh (a released pack, its .sigstore.json next to it or naming the release
-#    image, must verify, or nothing is done; FEDMP_VERIFY=0 skips the check, FEDMP_VERIFY=1 requires it);
+# 1. checks the pack with verify_pak.sh: its SHA-256 against FEDMP_PAK_SHA256, <pack>.sha256 or a SHA256SUMS next to
+#    it, no cosign needed; FEDMP_VERIFY=1 adds the optional signature check (cosign or Docker); a failed check stops everything;
 # 2. turns "Allow unsigned PAK installation" on with the CaSA API, and reads it back;
 # 3. tells the administrator what to do in the UI, and waits until VCF Operations reports the version of the pack;
 # 4. turns the setting off again, however the script ends (success, failure, Ctrl-C), and reads it back; VCF
