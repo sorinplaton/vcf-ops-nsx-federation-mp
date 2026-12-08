@@ -65,7 +65,8 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   runs `install/verify_pak.sh` first. By default it checks the SHA-256 of the pack and needs no cosign, Docker or
   network: against `FEDMP_PAK_SHA256` (the value the organisation recorded for that file), else against
   `<pack>.sha256` or a `SHA256SUMS` that lists the pack, next to it. A mismatch stops the install. Without any of
-  them the pack is installed with a warning (`pack checksum: not checked`). A checksum file that travels with the
+  them the pack is refused, unless `FEDMP_ALLOW_UNCHECKED=1` (installed with a warning) or the signature of the pack
+  is checked instead (`FEDMP_VERIFY=1` with its `.sigstore.json`). A checksum file that travels with the
   pack catches a damaged download, not a replaced one: the value recorded with the change, given in
   `FEDMP_PAK_SHA256`, is the control. It also prints the adapter image digest the pack names, to compare with the
   release notes or the digest that was promoted.

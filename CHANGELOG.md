@@ -19,9 +19,10 @@ Release 1.14.2 was tagged and built but not published: the Wolfi base of its ada
   - The checksum is `FEDMP_PAK_SHA256` when set (it may be pasted as `sha256sum` prints it); else `<pack>.sha256`
     next to the pack, whatever name its line gives (a `.sha256` without a SHA-256 stops the install); else a
     `SHA256SUMS` next to the pack that lists it. Windows line ends are ignored.
-  - Without any of them the pack is installed with `pack checksum: not checked` and a warning. Up to 1.14.2 the
-    scripts refused a rewritten (`_site`) pack without `FEDMP_PAK_SHA256`, and checked the signatures of a released
-    pack by default.
+  - Without any of them the pack is refused, as a rewritten (`_site`) pack without `FEDMP_PAK_SHA256` was up to
+    1.14.2. `FEDMP_ALLOW_UNCHECKED=1` installs it anyway, with a warning; with `FEDMP_VERIFY=1` and the
+    `.sigstore.json` of the pack next to it, the signature of the pack is checked instead. Up to 1.14.2 the scripts
+    checked the signatures of a released pack by default.
   - The signature check runs only with `FEDMP_VERIFY=1`. `auto`, the default up to 1.14.2, is now another name for
     `1`: a host that sets `FEDMP_VERIFY=auto` needs cosign or Docker and access to Sigstore. Any other value is
     refused. `FEDMP_RELEASE` is read only with `FEDMP_VERIFY=1`.

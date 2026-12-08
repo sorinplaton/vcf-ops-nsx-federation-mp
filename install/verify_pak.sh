@@ -7,13 +7,15 @@
 #   - Otherwise, <pack>.sha256 next to the pack (from the GitHub release, or written at step 7 of the enterprise
 #     guide) must match; a .sha256 without a SHA-256 in it stops the install. Without it, a SHA256SUMS file next to the
 #     pack (from the pack image) must match when it lists the pack.
-#   - Without any of them the pack is installed, with a warning: "pack checksum: not checked".
+#   - Without any of them the pack is refused, unless FEDMP_ALLOW_UNCHECKED=1 (installed with a warning), or
+#     FEDMP_VERIFY=1 with the .sigstore.json of the pack next to it (its signature is checked instead).
 #   - The pack must be a pack of this project: the adapter image digest is read from it and printed.
 #
 # Optional signature check, FEDMP_VERIFY=1: the keyless signature of the .pak (its .sigstore.json from the GitHub
 # release, next to the pack, when present) and of the adapter image the pack names, both made by this project's
 # release workflow from a v* tag. Needs cosign on the PATH, or Docker to run the cosign 2.4.1 image, and access to
 # Sigstore and to the registry of the image. VCF Operations cannot check these signatures itself (KB 415279).
+# FEDMP_ALLOW_UNCHECKED=1 installs a pack for which no checksum is given at all, with a warning.
 # FEDMP_VERIFY=0   (default) no signature check.
 # FEDMP_VERIFY=1   (also: auto) the signature check above; any failure stops the install. Any other value is refused.
 # FEDMP_IMAGE_REPO where to read the adapter image signature, default ghcr.io/sorinplaton/nsxfederation (the digest is
@@ -77,8 +79,16 @@ else
       echo "pack checksum: MISMATCH: $PAK is $got, $SUMS says $want. Not installing." >&2; exit 1
     fi
   else
-    echo "pack checksum: not checked (set FEDMP_PAK_SHA256 to the value recorded for this file)"
-    echo "WARNING: no checksum was checked; the pack is installed as it is" >&2
+    if [ "${FEDMP_ALLOW_UNCHECKED:-0}" = 1 ]; then
+      echo "pack checksum: not checked (FEDMP_ALLOW_UNCHECKED=1)"
+      echo "WARNING: no checksum was checked; the pack is installed as it is" >&2
+    elif [ "$MODE" = 1 ] && [ -f "$BUNDLE" ]; then
+      echo "pack checksum: none; the signature of the pack is checked below instead"
+    else
+      echo "Not installing: no checksum for $(basename "$PAK"). Set FEDMP_PAK_SHA256 to the value recorded for this file," >&2
+      echo "or put $(basename "$PAK").sha256 next to it; FEDMP_ALLOW_UNCHECKED=1 installs it without any check." >&2
+      exit 1
+    fi
   fi
 fi
 

@@ -723,7 +723,9 @@ script avant tout changement dans VCF Operations.
   le pack doit correspondre au SHA-256 qu'il contient ; un `.sha256` sans SHA-256 arrête l'installation. Sans lui,
   quand `SHA256SUMS` (le fichier de l'image du pack du [mode entreprise](INSTALL-ENTERPRISE.fr.md)) se trouve dans
   le dossier et liste le pack, le pack doit correspondre à cette ligne.
-- Sans aucun d'eux, le script affiche `pack checksum: not checked`, avertit, et continue.
+- Sans aucun d'eux, le script refuse le pack. `FEDMP_ALLOW_UNCHECKED=1` l'installe quand même, avec un
+  avertissement (`pack checksum: not checked`). Avec `FEDMP_VERIFY=1` et le `.sigstore.json` du pack à côté de
+  lui, c'est la signature du pack qui est vérifiée à la place.
 - Le script lit ensuite le digest de l'image de l'adaptateur dans le pack et l'affiche
   (`adapter image: <registre><dépôt>@sha256:...`). Un fichier sans ce digest n'est pas un pack de ce projet, et
   il est refusé. Pour un pack publié, le digest figure aussi dans les notes de version.
