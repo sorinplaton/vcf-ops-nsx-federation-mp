@@ -4,7 +4,7 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-The pack version and the latest release are 1.14.2. The release number changes with every publication, and the
+The pack version and the latest release are 1.14.3. The release number changes with every publication, and the
 pack version changes only with the content of the pack, so the two can differ: releases 1.13.1 to 1.13.7 carry
 pack 1.13.0.
 

@@ -38,10 +38,10 @@ Three things are published for each release:
 
 The two images are the same bytes as on `ghcr.io/sorinplaton/`, with the same digests.
 
-The release number and the pack version are two different numbers. The release (the Git tag, `1.14.2`) changes with
-every publication; the pack version (in `pack/manifest.txt` and in the file name, `NSXFederation_1.14.2.pak`)
-changes only when the content of the pack changes: object model, alerts, dashboards, adapter code. Release 1.14.2
-has pack version 1.14.2. Releases `1.13.1` to `1.13.7` changed the build, the signing and the documentation, so they
+The release number and the pack version are two different numbers. The release (the Git tag, `1.14.3`) changes with
+every publication; the pack version (in `pack/manifest.txt` and in the file name, `NSXFederation_1.14.3.pak`)
+changes only when the content of the pack changes: object model, alerts, dashboards, adapter code. Release 1.14.3
+has pack version 1.14.3. Releases `1.13.1` to `1.13.7` changed the build, the signing and the documentation, so they
 all ship a pack that reports 1.13.0. The file is not the same in each of them: `1.13.5` rebuilt the adapter image
 with hashed dependencies, so its pack names a different adapter digest from the pack of `1.13.3`. Identify a pack by
 its SHA-256 and the adapter digest it names, as in the release notes, not by its file name.
@@ -217,7 +217,7 @@ sudo apt-get install -y skopeo python3 unzip curl
 sudo dnf install -y skopeo python3 unzip curl
 
 # repack.py, the one file of the repository this path needs, from the tag of the release
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.2/tools/repack.py
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.3/tools/repack.py
 ```
 
 **Docker instead of skopeo.** Many sites allow Docker on a host but not extra packages. skopeo then runs as a
@@ -249,7 +249,7 @@ The commands below use these settings. Set them in each new shell; the token is 
 ART=artifactory.example.com          # Artifactory host name, with :port if it is not 443
 HUB=dockerhub-remote                 # key of the Docker Hub remote repository
 APPROVED=vcfops-approved             # key of the local repository of step 1
-RELEASE=1.14.2                       # release to install: the GitHub release tag without the v
+RELEASE=1.14.3                       # release to install: the GitHub release tag without the v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # identity token of the promotion account
 ```
@@ -748,7 +748,7 @@ signed.
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # only after the cosign copy above
-export FEDMP_RELEASE=<release, e.g. 1.14.2>                           # optional: refuses the signatures of other releases
+export FEDMP_RELEASE=<release, e.g. 1.14.3>                           # optional: refuses the signatures of other releases
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # must end without an error
 install/install_unsigned.sh NSXFederation_${V}_site.pak
 ```
