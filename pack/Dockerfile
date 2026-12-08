@@ -25,6 +25,8 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee
 # commands.cfg calls /usr/local/bin/python, where the SDK image has it. The SDK logs to /var/log (server.log,
 # adapter.log) as aria-ops-adapter-user; its own base image makes /var/log writable by everyone (mode 777). Here
 # only that user may write there. If /var/log is not writable, the SDK logs to standard error instead.
+# On a cloud proxy, VCF Operations mounts a folder of its own over /var/log (mode 750, the adapter user; lab,
+# VCF Operations 9.1.2), so this mode applies only where the container runs without that mount.
 RUN apk add --no-cache python-3.11 \
     && mkdir -p /usr/local/bin \
     && ln -s /usr/bin/python3.11 /usr/local/bin/python3 && ln -s /usr/bin/python3.11 /usr/local/bin/python \

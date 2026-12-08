@@ -443,6 +443,12 @@ python3 install/diagnostics.py            # nsxfederation-diagnostics-<date>-<ti
 | Metrics missing right after an upgrade | Normal after the restart: metrics return after three cycles, rates after four |
 
 The adapter log is on the cloud proxy that runs the account, in the log of the adapter container of the pack.
+The cloud proxy mounts a folder of its own over `/var/log` in that container:
+`/usr/lib/vmware-vcops/user/log/adapters/NSXFederation/<id>/` on the cloud proxy, one folder per adapter instance,
+owned by the adapter user with mode 750 (lab, VCF Operations 9.1.2). `server.log` and `adapter.log` are there, so
+they can be read on the cloud proxy as root without entering the container, and they stay when the container is
+replaced. The mode that the image gives `/var/log` (755, from 1.14.2) applies only where the container runs
+without that folder.
 To see what a collection would return without VCF Operations, run `tools/localrun.py` against the managers from the
 build host (README, Layout).
 
