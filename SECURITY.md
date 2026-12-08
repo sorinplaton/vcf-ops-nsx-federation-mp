@@ -62,13 +62,18 @@ from that tag and publishes them; nobody pushes an image by hand. That path is p
   published since; the fix is a new release. CodeQL analyses the Python code and the workflows on every pull
   request and weekly (`codeql.yml`).
 - **Install-time check.** VCF Operations cannot read these signatures (KB 415279). `install/install_unsigned.sh`
-  runs `install/verify_pak.sh` first: a released pack whose `.sigstore.json` is next to it must verify, or nothing
-  is installed. A pack that names the release image (`sorinplaton/nsxfederation` on ghcr.io or Docker Hub) must
-  have a verified image signature even without its bundle, so removing the bundle does not skip the check. A pack
-  that names any other registry and has no bundle (a rewritten pack, a build of your own, or a pack someone
-  repointed) is refused unless its checksum is given with `FEDMP_PAK_SHA256`, or the check is switched off on
-  purpose with `FEDMP_VERIFY=0`.
-  `FEDMP_RELEASE=<version>` accepts only the signatures of that release, which refuses an older signed release.
+  runs `install/verify_pak.sh` first. By default it checks the SHA-256 of the pack and needs no cosign, Docker or
+  network: against `FEDMP_PAK_SHA256` (the value the organisation recorded for that file), else against
+  `<pack>.sha256` or a `SHA256SUMS` that lists the pack, next to it. A mismatch stops the install. Without any of
+  them the pack is installed with a warning (`pack checksum: not checked`). A checksum file that travels with the
+  pack catches a damaged download, not a replaced one: the value recorded with the change, given in
+  `FEDMP_PAK_SHA256`, is the control. It also prints the adapter image digest the pack names, to compare with the
+  release notes or the digest that was promoted.
+  The signature check is optional, with `FEDMP_VERIFY=1`: a released pack whose `.sigstore.json` is next to it must
+  verify, and the adapter image the pack names must have a verified signature, even without the bundle.
+  `FEDMP_RELEASE=<version>` then accepts only the signatures of that release, which refuses an older signed
+  release. The organisations that check signatures usually do it once, before the images enter their registry
+  ([INSTALL-ENTERPRISE.md](docs/INSTALL-ENTERPRISE.md), step 4), not on each install.
 - **Scorecard.** OpenSSF Scorecard scores the repository weekly; the results are in the Security tab and on
   scorecard.dev.
 - **Key signatures end with v1.14.1.** Releases up to `v1.13.2` were signed with the project key (`cosign.pub`).

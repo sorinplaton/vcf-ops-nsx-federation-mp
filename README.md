@@ -193,7 +193,7 @@ accounts, and deletes the definitions an older version left behind:
 
 ```bash
 export OPS_HOST=<vcf-operations-fqdn> OPS_PW=<admin password>
-# the pack is checked against FEDMP_PAK_SHA256, or else against a SHA256SUMS file next to it
+# the pack is checked against FEDMP_PAK_SHA256, or else against a <pack>.sha256 or SHA256SUMS file next to it
 export FEDMP_PAK_SHA256=$(sha256sum pack/build/NSXFederation_<version>.pak | cut -d' ' -f1)
 install/install_unsigned.sh pack/build/NSXFederation_<version>.pak   # then upload the file in the UI as it says
 ```

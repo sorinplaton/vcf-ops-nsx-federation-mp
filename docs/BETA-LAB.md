@@ -195,8 +195,8 @@ install/install_unsigned.sh pack/build/NSXFederation_1.14.0.pak 2>&1 | tee ~/ins
 While the script waits, upload the pack in Administration, Integrations, Repository, Add, with "Install the PAK file
 even if it is already installed" and "Ignore the PAK file signature checking", and accept the agreement.
 
-- [ ] Expected: `pack signature: ...` / `NOTICE` (a build of your own has no signature), `allow unsigned PAK
-      installation: on`, the instructions, `installed: 1.14.0`, `allow unsigned PAK installation: off`,
+- [ ] Expected (scripts from 1.14.3): `pack checksum: ...`, `adapter image: ...`, `signatures: not checked`,
+      `allow unsigned PAK installation: on`, the instructions, `installed: 1.14.0`, `allow unsigned PAK installation: off`,
       `restarted: <account>`, then exit code 0.
 - [ ] The account reaches "Collecting" within two cycles of the restart.
 

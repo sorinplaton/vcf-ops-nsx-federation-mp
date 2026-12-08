@@ -54,7 +54,7 @@ def run_without_cosign(tmp_path, pak, **env):
     """PATH holds only what the default check needs: no cosign and no docker can be found."""
     shim = tmp_path / "nocosign"
     shim.mkdir(exist_ok=True)
-    for tool in ("python3", "sha256sum", "awk", "cut", "tr", "dirname", "basename"):
+    for tool in ("python3", "sha256sum", "awk", "cut", "tr", "grep", "dirname", "basename"):
         src = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip()
         if src and not (shim / tool).exists():
             (shim / tool).symlink_to(src)
@@ -80,7 +80,7 @@ def test_by_default_a_rewritten_pack_installs_on_its_recorded_checksum_without_c
 def test_by_default_a_rewritten_pack_without_a_recorded_checksum_still_installs(tmp_path):
     r, calls = run(tmp_path, make_pak(tmp_path, image=OTHER))
     assert r.returncode == 0, r.stderr
-    assert calls == [] and "pack checksum: not checked" in r.stdout
+    assert calls == [] and "pack checksum: not checked" in r.stdout and "WARNING: no checksum was checked" in r.stderr
 
 
 def test_the_sha256sums_next_to_the_pack_is_checked(tmp_path):
@@ -104,11 +104,73 @@ def test_the_sha256_file_of_the_github_release_is_checked(tmp_path):
     assert r.returncode == 1 and "MISMATCH" in r.stderr
 
 
-def test_a_sha256sums_that_does_not_list_the_pack_is_ignored(tmp_path):
+def test_a_sha256sums_that_does_not_list_the_pack_is_ignored_with_a_warning(tmp_path):
     p = make_pak(tmp_path, image=OTHER)
     (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  NSXFederation_1.0.0.pak\n")
     r = run_without_cosign(tmp_path, p)
     assert r.returncode == 0 and "pack checksum: not checked" in r.stdout, r.stderr
+    assert "does not list NSXFederation_9.9.9.pak" in r.stderr and "WARNING: no checksum was checked" in r.stderr
+
+
+def test_the_sha256_file_counts_whatever_name_its_line_gives(tmp_path):
+    p = make_pak(tmp_path)
+    side = tmp_path / (p.name + ".sha256")
+    for text in (f"{sha(p)}\n", f"{sha(p)}  renamed.pak\n", f"{sha(p).upper()}  {p.name}\r\n"):
+        side.write_text(text)
+        r = run_without_cosign(tmp_path, p)
+        assert r.returncode == 0 and f"matches {side.name}" in r.stdout, (text, r.stderr)
+    side.write_text(f"{'0' * 64}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
+def test_a_sha256_file_without_a_checksum_stops_the_install(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / (p.name + ".sha256")).write_text("see the release page\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "holds no SHA-256" in r.stderr
+
+
+def test_the_sha256_file_wins_over_sha256sums(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / (p.name + ".sha256")).write_text(f"{sha(p)}  {p.name}\n")
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and f"matches {p.name}.sha256" in r.stdout, r.stderr
+
+
+def test_sha256sums_with_windows_line_ends_is_read(tmp_path):
+    p = make_pak(tmp_path)
+    (tmp_path / "SHA256SUMS").write_bytes(f"{sha(p)}  {p.name}\r\n".encode())
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 0 and "matches SHA256SUMS" in r.stdout, r.stderr
+
+
+def test_the_recorded_checksum_may_be_pasted_as_sha256sum_prints_it(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    for value in (f"{sha(p)} ", f"{sha(p)}  {p.name}"):
+        r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256=value)
+        assert r.returncode == 0 and "matches the recorded value" in r.stdout, (value, r.stderr)
+    r = run_without_cosign(tmp_path, p, FEDMP_PAK_SHA256="abc")
+    assert r.returncode == 1 and "is not a SHA-256" in r.stderr
+
+
+def test_a_checksum_file_still_counts_with_the_signature_check_off(tmp_path):
+    p = make_pak(tmp_path, image=OTHER)
+    (tmp_path / (p.name + ".sha256")).write_text(f"{'0' * 64}  {p.name}\n")
+    r = run_without_cosign(tmp_path, p, FEDMP_VERIFY="0")
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
+def test_an_unknown_verify_value_is_refused(tmp_path):
+    for value in ("false", "no", "off", "AUTO", "2"):
+        r, calls = run(tmp_path, make_pak(tmp_path), FEDMP_VERIFY=value)
+        assert r.returncode == 1 and calls == [] and "FEDMP_VERIFY must be 0" in r.stderr, value
+
+
+def test_the_expected_release_is_ignored_without_the_signature_check(tmp_path):
+    r, calls = run(tmp_path, make_pak(tmp_path), FEDMP_RELEASE="latest")
+    assert r.returncode == 0 and calls == [], r.stderr
 
 
 def test_the_recorded_checksum_wins_over_sha256sums(tmp_path):

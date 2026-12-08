@@ -472,10 +472,12 @@ installs and for the people who read the data:
 - The install: `install/install_unsigned.sh` no longer drives a browser. It switches "Allow unsigned PAK
   installation" on through CaSA with the local `admin` account, waits while you upload the pack in the UI, switches
   the setting off again, and stops and starts the accounts ([INSTALL.md](INSTALL.md#scripted)).
-- The pack check: `install/verify_pak.sh` checks the pack against its recorded checksum in `FEDMP_PAK_SHA256`, or
-  against a `SHA256SUMS` file next to it, and needs no cosign. A pack rewritten for your registry (`repack.py`) is
-  installed on its recorded checksum ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), step 9). The signature check
-  is optional (`FEDMP_VERIFY=1`, [INSTALL.md](INSTALL.md#optional-check-the-signatures)).
+- The pack check: the 1.14.0 to 1.14.2 scripts check the signatures of a released pack by default and refuse a
+  rewritten pack without `FEDMP_PAK_SHA256`. From 1.14.3, `install/verify_pak.sh` checks by default only the SHA-256
+  of the pack, against `FEDMP_PAK_SHA256`, else `<pack>.sha256` or a `SHA256SUMS` next to it, and needs no cosign;
+  without any of them it installs with the warning `pack checksum: not checked`. A pack rewritten for your registry
+  (`repack.py`) is installed on its recorded checksum ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), step 9). The
+  signature check is optional (`FEDMP_VERIFY=1`, [INSTALL.md](INSTALL.md#optional-check-the-signatures)).
 - The NSX calls: replication comes from the flow details of the Global Manager, and the inter-site data from the
   Policy API of each Local Manager, with the 1.13 calls as fallbacks
   ([NSX calls and their fallbacks](#nsx-calls-and-their-fallbacks)). The `audit` account reads all of them.
