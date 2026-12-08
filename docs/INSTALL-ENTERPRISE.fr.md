@@ -550,7 +550,7 @@ install/install_unsigned.sh NSXFederation_${V}_site.pak   # vérifie, active, t�
 ```
 
 Sans `FEDMP_PAK_SHA256`, le script vérifie `NSXFederation_${V}_site.pak.sha256` de l'étape 7 quand il se trouve à
-côté du pack. Sans l'un ni l'autre, il installe quand même le pack réécrit et affiche `pack checksum: not checked`.
+côté du pack. Sans l'un ni l'autre, il refuse le pack ; `FEDMP_ALLOW_UNCHECKED=1` l'installe quand même, avec un avertissement.
 Enregistrer la somme de contrôle à l'étape 7 et la donner ici est le contrôle recommandé : un fichier `.sha256`
 voyage avec le pack et prouve moins qu'une valeur gardée avec le changement. Pour vérifier aussi les signatures à ce moment, voir
 [Facultatif : vérifier les signatures](#vérification-à-linstallation-étape-9).

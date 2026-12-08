@@ -478,7 +478,7 @@ Release 1.14.2 was not published; a site that installed its draft upgrades the s
   - `FEDMP_VERIFY=0` no longer skips the checksum. A `<pack>.sha256` next to the pack is always checked: one left
     over from an earlier build or rewrite stops the install with `MISMATCH`. Write it again at step 7 of
     [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), or set `FEDMP_PAK_SHA256`, which takes precedence.
-  - A pack with no checksum at all is still installed, with the warning `pack checksum: not checked`.
+  - A pack with no checksum at all is refused, as before; `FEDMP_ALLOW_UNCHECKED=1` installs it with a warning.
 - **Enterprise path.** Promote the new adapter image as in steps 3 to 7: its digest changes. Then, before the
   install, test the pull of the new digest on every cloud proxy of the collector group:
 
@@ -506,7 +506,7 @@ installs and for the people who read the data:
 - The pack check: the 1.14.0 to 1.14.2 scripts check the signatures of a released pack by default and refuse a
   rewritten pack without `FEDMP_PAK_SHA256`. From 1.14.3, `install/verify_pak.sh` checks by default only the SHA-256
   of the pack, against `FEDMP_PAK_SHA256`, else `<pack>.sha256` or a `SHA256SUMS` next to it, and needs no cosign;
-  without any of them it installs with the warning `pack checksum: not checked`. A pack rewritten for your registry
+  without any of them it refuses the pack unless `FEDMP_ALLOW_UNCHECKED=1`. A pack rewritten for your registry
   (`repack.py`) is installed on its recorded checksum ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md), step 9). The
   signature check is optional (`FEDMP_VERIFY=1`, [INSTALL.md](INSTALL.md#optional-check-the-signatures)).
 - The NSX calls: replication comes from the flow details of the Global Manager, and the inter-site data from the
