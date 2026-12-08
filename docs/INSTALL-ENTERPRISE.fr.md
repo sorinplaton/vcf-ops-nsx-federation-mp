@@ -171,7 +171,8 @@ des objets, des adaptateurs et des alertes.
 | Hôte de promotion | `raw.githubusercontent.com` | TCP 443 | Une seule fois, pour télécharger `repack.py` (étape 2). Il peut aussi passer par un dépôt distant générique d'Artifactory |
 | Hôte de promotion | `quay.io` et les hôtes vers lesquels il renvoie le téléchargement des couches | TCP 443 | Seulement avec la variante Docker de l'étape 2, qui exécute skopeo à partir de son image. L'image peut aussi passer par un dépôt distant d'Artifactory |
 | Hôte de promotion ou poste d'administration | VCF Operations | TCP 443 | Installation du pack et création du compte (étape 9) |
-| Proxy cloud | Artifactory | TCP 443 | Récupération de l'image de l'adaptateur depuis `vcfops-approved`, sans authentification |
+| Chaque proxy cloud du groupe de collecteurs | Artifactory | TCP 443 | Récupération de l'image de l'adaptateur depuis `vcfops-approved`, sans authentification |
+| Hôte de promotion ou poste d'administration | Chaque proxy cloud du groupe de collecteurs | TCP 22 | Seulement avec `install/cluster_ca.py` (étape 8), le temps de l'exécution |
 | Proxy cloud | Global Managers et Local Managers | TCP 443 | Collecte |
 
 Dans ce mode, le proxy cloud n'a besoin d'aucun accès à Internet. La collecte reste entre le proxy cloud, les
@@ -187,7 +188,7 @@ managers NSX et VCF Operations. La vérification facultative des signatures dema
 - [ ] 5. Les deux images analysées, si l'organisation l'exige
 - [ ] 6. Les deux images copiées par leur digest dans `vcfops-approved`
 - [ ] 7. Pack pointant vers `vcfops-approved`, mis à disposition des personnes qui installent
-- [ ] 8. Le proxy cloud fait confiance à Artifactory et récupère l'image de l'adaptateur sans authentification
+- [ ] 8. Chaque proxy cloud du groupe de collecteurs fait confiance à Artifactory et récupère l'image de l'adaptateur sans authentification
 - [ ] 9. Pack installé et compte créé ([INSTALL.fr.md](INSTALL.fr.md), étapes 6 à 10)
 
 ## 1. Préparer Artifactory (une seule fois)
@@ -420,14 +421,19 @@ curl -fS -u "$ART_USER:$ART_TOKEN" -T NSXFederation_${V}_site.pak \
   "https://$ART/artifactory/vcfops-generic-local/nsx-federation/$RELEASE/NSXFederation_${V}_site.pak"
 ```
 
-## 8. Proxy cloud : faire confiance à Artifactory et tester la récupération
+## 8. Proxys cloud : faire confiance à Artifactory et tester la récupération
 
-*À exécuter sur : le proxy cloud, en tant que root.* SSH est désactivé par défaut sur un proxy cloud. L'activer le
-temps de l'étape, ou exécuter les commandes par les opérations d'invité de vCenter, comme dans
+*À exécuter sur : chaque proxy cloud du groupe de collecteurs qui exécute le compte, en tant que root.* VCF
+Operations peut démarrer l'adaptateur sur n'importe quel membre du groupe, puis sur un autre quand un membre tombe :
+chaque membre a donc besoin de ce que cette étape met en place. Avec un seul proxy cloud, le groupe se réduit à
+lui. [Groupes de collecteurs](#groupes-de-collecteurs) ci-dessous traite tout le groupe en une exécution. SSH est
+désactivé par défaut sur un proxy cloud. L'activer le temps de l'étape, ou exécuter les commandes par les
+opérations d'invité de vCenter, comme dans
 [INSTALL.fr.md, étape 4](INSTALL.fr.md#4-le-proxy-cloud-fait-confiance-au-certificat-du-registre).
 
 Si Artifactory utilise une autorité interne, Docker sur le proxy cloud a besoin du certificat de cette autorité,
-dans un dossier qui porte exactement le nom de la valeur `REGISTRY` de l'étape 7, avec `:port` s'il y en a un :
+dans un dossier qui porte exactement le nom de la valeur `REGISTRY` de l'étape 7, avec `:port` s'il y en a un.
+Docker lit ce dossier à chaque récupération ; il n'a pas besoin de redémarrer :
 
 ```bash
 mkdir -p /etc/docker/certs.d/artifactory.example.com
@@ -449,7 +455,64 @@ docker pull artifactory.example.com/vcfops-approved/nsxfederation@sha256:...   #
 | `manifest unknown` | L'image n'est pas dans `vcfops-approved` sous ce digest : l'étape 6 a été sautée, ou la copie a changé le digest (faite sans `--all`) |
 
 Une mise à niveau ou un redéploiement du proxy cloud supprime le dossier du certificat ; le vérifier après l'un
-ou l'autre.
+ou l'autre (voir [Quand le groupe change](#quand-le-groupe-change)).
+
+**Le champ Custom CA du proxy cloud ne suffit pas.** L'OVA du proxy cloud a un champ pour un certificat d'autorité
+personnalisé (KB 320340). Le lab l'a testé en décembre 2026 sur le second proxy cloud d'un groupe de collecteurs,
+avec l'autorité du registre du lab dans ce champ : le certificat est arrivé dans les magasins de confiance Java du
+proxy cloud, ni dans le magasin de certificats du système, ni dans Docker. `curl` échouait sur le registre, et
+`docker pull` répondait toujours `x509: certificate signed by unknown authority`, même après un redémarrage de
+Docker. Seul le dossier `certs.d` ci-dessus a permis la récupération. Remplir ce champ si l'organisation le veut
+pour d'autres raisons ; il ne remplace pas cette étape.
+
+### Groupes de collecteurs
+
+`install/cluster_ca.py` fait l'étape 8 sur chaque membre d'un groupe de collecteurs, depuis l'hôte de promotion ou
+un poste d'administration, par SSH : il écrit le fichier de l'autorité là où il manque, n'y touche pas là où il
+est déjà identique, et récupère l'image de l'adaptateur par son digest sur chaque membre, sans authentification,
+comme le fait VCF Operations. Un identifiant enregistré sur un proxy cloud n'est ni utilisé ni supprimé. Les
+membres viennent de VCF Operations (`--group`, un utilisateur en lecture seule suffit) ou d'un fichier (`--hosts`,
+un hôte par ligne) ; l'image et le dossier du registre viennent du pack `_site` de l'étape 7. Il faut Python 3 et
+la commande `ssh` ; SSH doit être activé sur les proxys cloud pendant l'exécution.
+
+```bash
+export OPS_HOST=ops.example.com; read -rs OPS_PW; export OPS_PW     # seulement pour --group
+python3 install/cluster_ca.py --pak NSXFederation_${V}_site.pak --group <groupe de collecteurs> --list
+python3 install/cluster_ca.py --pak NSXFederation_${V}_site.pak --group <groupe de collecteurs> --ca internal-ca.crt
+```
+
+Résultat attendu : un `OK` par membre, puis `All <n> cloud proxies trust the registry and pull the image without a
+login`. Le code de sortie vaut 1 quand un membre n'est pas prêt ; la ligne de ce membre dit pourquoi (SSH, fichier
+de l'autorité, ou la récupération, avec la signification du tableau ci-dessus). Un membre qui a déjà un autre
+`ca.crt` pour ce registre est signalé et laissé tel quel ; `--replace` le remplace et garde l'ancien fichier sous
+`ca.crt.bak-<date>`. `--check` n'écrit rien : il compare le fichier de l'autorité et teste la récupération, pour
+un contrôle périodique ou après un changement du groupe.
+
+`--group` lit `/api/collectorgroups` et `/api/collectors` de la Suite API. Le script a été testé contre de faux
+proxys cloud et une fausse Suite API (`tests/test_cluster_ca.py`) ; l'exécution sur les deux proxys cloud du
+groupe du lab reste à faire. D'ici là, `--hosts` avec un fichier des membres est l'entrée la plus sûre.
+
+#### Quand le groupe change
+
+| Événement | Que faire |
+| --- | --- |
+| Un proxy cloud rejoint le groupe | Relancer `cluster_ca.py` avant que le compte puisse s'exécuter dessus. Il ne traite que le nouveau membre ; les autres affichent `already in place` |
+| Un proxy cloud est mis à niveau ou redéployé | Le dossier `certs.d` et l'image en cache ont disparu. Relancer `cluster_ca.py`, ou avec `--check` pour voir lesquels |
+| Une nouvelle version est installée | Lancer `cluster_ca.py --check` avec le nouveau pack `_site` : l'autorité reste, la récupération du nouveau digest est testée sur chaque membre |
+| L'autorité d'Artifactory change | Lancer avec la nouvelle autorité et `--replace`, avant que le certificat d'Artifactory change |
+
+Un membre sans l'autorité fonctionne jusqu'à ce que le compte passe sur lui. Le compte échoue alors avec `Failed to
+download image` dans `collector.log` de ce membre, sauf si l'image y est déjà en cache. Le passage du compte d'un
+membre à un autre, quand un membre tombe, n'a pas encore été testé dans le lab.
+
+#### Sans rien sur les proxys cloud
+
+Quand Artifactory présente un certificat d'une autorité publique, que le proxy cloud reconnaît déjà, rien de
+l'étape 8 n'est nécessaire sur aucun membre, ni maintenant, ni après une mise à niveau, un redéploiement ou
+l'arrivée d'un membre. Sur beaucoup d'instances Artifactory, un répartiteur de charge ou un proxy inverse placé
+devant porte ce certificat : un second nom d'hôte avec un certificat public, pour le seul point d'accès Docker,
+suffit. `REGISTRY` de l'étape 7 est alors ce nom d'hôte. Le test de récupération de l'étape 8 reste valable. Cette
+voie n'a pas été testée dans le lab, qui n'a pas de certificat public.
 
 ### Sans lecture anonyme
 
@@ -576,6 +639,7 @@ Un site qui n'accepte aucun binaire venu de l'extérieur peut construire le pack
 | `verify_pak.sh` : `pack checksum: MISMATCH` | Le fichier n'est pas celui dont le SHA-256 a été enregistré à l'étape 7. Reprendre le pack `_site` là où l'étape 7 l'a rangé |
 | `toomanyrequests` depuis Artifactory | Limite de Docker Hub sur les récupérations anonymes. Ajouter un compte Docker Hub au dépôt distant |
 | Compte `FAILED` après l'installation, message vide | Le proxy cloud n'a pas pu récupérer l'image. Y lancer la récupération de l'étape 8 |
+| Le compte échoue sur un seul proxy cloud du groupe, `Failed to download image` dans son `collector.log` | Il manque à ce membre l'autorité ou l'image. Lancer `install/cluster_ca.py --check` sur le groupe ([Groupes de collecteurs](#groupes-de-collecteurs)) |
 
 Les erreurs de la vérification des signatures sont dans
 [Facultatif : vérifier les signatures](#dépannage-de-la-vérification-des-signatures).

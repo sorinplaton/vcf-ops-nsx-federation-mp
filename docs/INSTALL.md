@@ -513,6 +513,11 @@ The proof that the cloud proxy trusts the registry comes in step 8, when the acc
 
 An upgrade or a redeploy of the cloud proxy can remove the file. Repeat this step after either one.
 
+In a collector group, every member that can run the account needs the file: repeat the step for each cloud proxy
+VM of the group, or run `install/cluster_ca.py`, which does all of them over SSH and tests the pull on each
+([INSTALL-ENTERPRISE.md, Collector groups](INSTALL-ENTERPRISE.md#collector-groups)). The Custom CA field of the
+cloud proxy OVA does not replace this file: it does not reach Docker.
+
 A registry moved to another address needs a new certificate (step 2), a rewritten pack (step 3) and a new
 folder on the cloud proxy.
 
@@ -680,10 +685,11 @@ be run one at a time: `python3 install/install_pak.py unsigned status|enable|dis
 changes in VCF Operations.
 
 - When `FEDMP_PAK_SHA256` is set, the pack must have that SHA-256, or nothing is installed.
-- Otherwise, when `<pack>.sha256` (the file the GitHub release carries) or `SHA256SUMS` (the file the pack image
-  of the [enterprise path](INSTALL-ENTERPRISE.md) carries) is in the folder of the pack and lists it, the pack must
-  match that line.
-- Without any of them, the script prints `pack checksum: not checked` and goes on.
+- Otherwise, when `<pack>.sha256` (the file the GitHub release carries) is in the folder of the pack, the pack must
+  match the SHA-256 in it; a `.sha256` without one stops the install. Without it, when `SHA256SUMS` (the file the
+  pack image of the [enterprise path](INSTALL-ENTERPRISE.md) carries) is in the folder and lists the pack, the pack
+  must match that line.
+- Without any of them, the script prints `pack checksum: not checked`, warns, and goes on.
 - The script then reads the digest of the adapter image from the pack and prints it
   (`adapter image: <registry><repository>@sha256:...`). A file without that digest is not a pack of this project,
   and is refused. For a released pack, the digest is also in the release notes.

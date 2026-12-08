@@ -161,7 +161,8 @@ one for objects, adapters and alerts.
 | Promotion host | `raw.githubusercontent.com` | TCP 443 | Once, to fetch `repack.py` (step 2). It can also come through an Artifactory generic remote |
 | Promotion host | `quay.io` and the hosts it sends layer downloads to | TCP 443 | Only with the Docker variant of step 2, which runs skopeo from its image. The image can also come through an Artifactory remote repository |
 | Promotion host or workstation | VCF Operations | TCP 443 | Installing the pack and creating the account (step 9) |
-| Cloud proxy | Artifactory | TCP 443 | Pulling the adapter image from `vcfops-approved`, without a login |
+| Every cloud proxy of the collector group | Artifactory | TCP 443 | Pulling the adapter image from `vcfops-approved`, without a login |
+| Promotion host or workstation | Every cloud proxy of the collector group | TCP 22 | Only with `install/cluster_ca.py` (step 8), for the length of the run |
 | Cloud proxy | Global Managers and Local Managers | TCP 443 | Collection |
 
 The cloud proxy needs no internet access on this path. Collection stays between the cloud proxy, the NSX
@@ -177,7 +178,7 @@ managers and VCF Operations. The optional signature check needs more rows, liste
 - [ ] 5. Both images scanned, if the organisation requires it
 - [ ] 6. Both images copied by digest into `vcfops-approved`
 - [ ] 7. Pack pointed at `vcfops-approved`, stored for the installers
-- [ ] 8. Cloud proxy trusts Artifactory and pulls the adapter image without a login
+- [ ] 8. Every cloud proxy of the collector group trusts Artifactory and pulls the adapter image without a login
 - [ ] 9. Pack installed and account created ([INSTALL.md](INSTALL.md), steps 6 to 10)
 
 ## 1. Prepare Artifactory (once)
@@ -396,13 +397,17 @@ curl -fS -u "$ART_USER:$ART_TOKEN" -T NSXFederation_${V}_site.pak \
   "https://$ART/artifactory/vcfops-generic-local/nsx-federation/$RELEASE/NSXFederation_${V}_site.pak"
 ```
 
-## 8. Cloud proxy: trust Artifactory and test the pull
+## 8. Cloud proxies: trust Artifactory and test the pull
 
-*Run on: the cloud proxy, as root.* SSH is off on a cloud proxy by default. Enable it for the length of the step,
-or run the commands through vCenter guest operations as in [INSTALL.md, step 4](INSTALL.md#4-cloud-proxy-trusts-the-registry-certificate).
+*Run on: every cloud proxy of the collector group that runs the account, as root.* VCF Operations can start the
+adapter on any member of the group, and again on another one when a member fails, so each member needs what this
+step sets up. With one cloud proxy, the group is that one. [Collector groups](#collector-groups) below does the
+whole group in one run. SSH is off on a cloud proxy by default. Enable it for the length of the step, or run the
+commands through vCenter guest operations as in [INSTALL.md, step 4](INSTALL.md#4-cloud-proxy-trusts-the-registry-certificate).
 
 If Artifactory uses an internal CA, Docker on the cloud proxy needs the certificate of that CA, in a folder named
-exactly like the `REGISTRY` value of step 7, with `:port` if there is one:
+exactly like the `REGISTRY` value of step 7, with `:port` if there is one. Docker reads the folder at each pull; it
+needs no restart:
 
 ```bash
 mkdir -p /etc/docker/certs.d/artifactory.example.com
@@ -423,7 +428,62 @@ docker pull artifactory.example.com/vcfops-approved/nsxfederation@sha256:...   #
 | `x509: certificate signed by unknown authority` | The CA is missing, or its folder name does not match `REGISTRY` |
 | `manifest unknown` | The image is not in `vcfops-approved` under that digest: step 6 was skipped, or the copy changed the digest (done without `--all`) |
 
-A cloud proxy upgrade or redeploy removes the certificate folder; check it after each one.
+A cloud proxy upgrade or redeploy removes the certificate folder; check it after each one (see
+[When the group changes](#when-the-group-changes)).
+
+**The Custom CA field of the cloud proxy is not enough.** The cloud proxy OVA has a field for a custom CA
+certificate (KB 320340). The lab tested it in December 2026 on the second cloud proxy of a collector group, with
+the CA of the lab registry in that field: the certificate reached the Java truststores of the cloud proxy, not the
+certificate bundle of the operating system and not Docker. `curl` failed on the registry, and `docker pull` still
+answered `x509: certificate signed by unknown authority`, also after a restart of Docker. Only the `certs.d` folder
+above made the pull work. Fill the field if the organisation wants it
+for other reasons; it does not replace this step.
+
+### Collector groups
+
+`install/cluster_ca.py` does step 8 on every member of a collector group from the promotion host or a workstation,
+over SSH: it writes the CA file where it is missing, leaves it alone where it is already the same, and pulls the
+adapter image by digest on each member without a login, the way VCF Operations pulls it. A login stored on a cloud
+proxy is neither used nor removed. The members come from VCF Operations (`--group`, a read-only user is enough) or
+from a file (`--hosts`, one host per line); the image and the registry folder come from the `_site` pack of step 7.
+It needs Python 3 and the `ssh` command; SSH must be on for the cloud proxies during the run.
+
+```bash
+export OPS_HOST=ops.example.com; read -rs OPS_PW; export OPS_PW     # only for --group
+python3 install/cluster_ca.py --pak NSXFederation_${V}_site.pak --group <collector group> --list
+python3 install/cluster_ca.py --pak NSXFederation_${V}_site.pak --group <collector group> --ca internal-ca.crt
+```
+
+Expected: one `OK` per member, and `All <n> cloud proxies trust the registry and pull the image without a login`.
+The exit code is 1 when one member is not ready; the line of that member says why (SSH, CA file, or the pull with
+the meaning of the table above). A member that already has a different `ca.crt` for that registry is reported
+and left alone; `--replace` replaces it and keeps the old file as `ca.crt.bak-<date>`. `--check` writes nothing:
+it compares the CA file and tests the pull, for a periodic check or after a change of the group.
+
+`--group` reads `/api/collectorgroups` and `/api/collectors` of the Suite API. The script was tested against fake
+cloud proxies and a fake Suite API (`tests/test_cluster_ca.py`); the run against the two cloud proxies of the lab
+group is still to come. Until then, `--hosts` with a file of the members is the safer input.
+
+#### When the group changes
+
+| Event | What to do |
+| --- | --- |
+| A cloud proxy joins the group | Run `cluster_ca.py` again before the account can run on it. It does only the new member; the others report `already in place` |
+| A cloud proxy is upgraded or redeployed | The `certs.d` folder and the cached image are gone. Run `cluster_ca.py` again, or with `--check` to see which ones |
+| A new release is installed | Run `cluster_ca.py --check` with the new `_site` pack: the CA stays, the pull of the new digest is tested on every member |
+| The CA of Artifactory changes | Run with the new CA and `--replace`, before the certificate of Artifactory changes |
+
+A member without the CA works until the account moves to it. The account then fails with `Failed to download
+image` in `collector.log` of that member, unless the image is already cached there. Moving the account from one
+member to another, when a member fails, was not tested in the lab yet.
+
+#### Without anything on the cloud proxies
+
+When Artifactory presents a certificate from a public CA, one that the cloud proxy already trusts, nothing of step 8
+is needed on any member, now or after an upgrade, a redeploy or a new member. On many Artifactory instances a load
+balancer or a reverse proxy in front of it holds that certificate: a second host name with a public certificate,
+for the Docker endpoint only, is enough. `REGISTRY` of step 7 is then that host name. The pull test of step 8 still
+applies. This route was not tested in the lab, which has no public certificate.
 
 ### Without anonymous read
 
@@ -543,6 +603,7 @@ A site that accepts no outside binary at all can build the pack and its image fr
 | `verify_pak.sh`: `pack checksum: MISMATCH` | The file is not the one whose SHA-256 was recorded at step 7. Take the `_site` pack again from where step 7 stored it |
 | `toomanyrequests` from Artifactory | Docker Hub rate limit on anonymous pulls. Add a Docker Hub account to the remote repository |
 | Account `FAILED` after the install, empty message | The cloud proxy could not pull the image. Run the pull of step 8 on it |
+| Account fails on one cloud proxy of the group only, `Failed to download image` in its `collector.log` | That member lacks the CA or the image. Run `install/cluster_ca.py --check` on the group ([Collector groups](#collector-groups)) |
 
 Errors of the signature check are in [Optional: check the signatures](#signature-check-troubleshooting).
 

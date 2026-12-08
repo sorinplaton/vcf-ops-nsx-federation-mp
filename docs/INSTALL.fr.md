@@ -539,6 +539,11 @@ La preuve que le proxy cloud fait confiance au registre arrive à l'étape 8, qu
 Une mise à niveau ou un redéploiement du proxy cloud peut supprimer le fichier. Refaire cette étape après
 l'un ou l'autre.
 
+Dans un groupe de collecteurs, chaque membre qui peut exécuter le compte a besoin du fichier : refaire l'étape pour
+chaque VM de proxy cloud du groupe, ou lancer `install/cluster_ca.py`, qui les traite toutes par SSH et teste la
+récupération sur chacune ([INSTALL-ENTERPRISE.fr.md, Groupes de collecteurs](INSTALL-ENTERPRISE.fr.md#groupes-de-collecteurs)).
+Le champ Custom CA de l'OVA du proxy cloud ne remplace pas ce fichier : il n'atteint pas Docker.
+
 Un registre déplacé vers une autre adresse demande un nouveau certificat (étape 2), un pack réécrit (étape 3)
 et un nouveau dossier sur le proxy cloud.
 
@@ -714,10 +719,11 @@ PAK file even if it is already installed » et « Ignore the PAK file signature 
 script avant tout changement dans VCF Operations.
 
 - Quand `FEDMP_PAK_SHA256` est défini, le pack doit avoir ce SHA-256, sinon rien n'est installé.
-- Sinon, quand `<pack>.sha256` (le fichier de la version publiée sur GitHub) ou `SHA256SUMS` (le fichier de
-  l'image du pack du [mode entreprise](INSTALL-ENTERPRISE.fr.md)) se trouve dans le dossier du pack et le liste,
-  le pack doit correspondre à cette ligne.
-- Sans aucun d'eux, le script affiche `pack checksum: not checked` et continue.
+- Sinon, quand `<pack>.sha256` (le fichier de la version publiée sur GitHub) se trouve dans le dossier du pack,
+  le pack doit correspondre au SHA-256 qu'il contient ; un `.sha256` sans SHA-256 arrête l'installation. Sans lui,
+  quand `SHA256SUMS` (le fichier de l'image du pack du [mode entreprise](INSTALL-ENTERPRISE.fr.md)) se trouve dans
+  le dossier et liste le pack, le pack doit correspondre à cette ligne.
+- Sans aucun d'eux, le script affiche `pack checksum: not checked`, avertit, et continue.
 - Le script lit ensuite le digest de l'image de l'adaptateur dans le pack et l'affiche
   (`adapter image: <registre><dépôt>@sha256:...`). Un fichier sans ce digest n'est pas un pack de ce projet, et
   il est refusé. Pour un pack publié, le digest figure aussi dans les notes de version.
