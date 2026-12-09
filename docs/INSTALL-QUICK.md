@@ -13,7 +13,7 @@ browser.
 Three words come back in every step.
 
 - **Artifactory** is your internal store of container images. Nothing runs there: the Linux host and the cloud
-  proxies pull images from it.
+  proxies pull images from it. It is the only system of the install that reaches the Internet, once per release.
 - **The pack** (`.pak`) is the file VCF Operations installs: dashboards, alert definitions, the object model, and
   the address of the adapter image. It does not contain the adapter. It reaches you inside the pack image,
   `nsxfederation-pak`, which holds three files and is never run.

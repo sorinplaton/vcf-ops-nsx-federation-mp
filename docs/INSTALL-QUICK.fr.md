@@ -13,7 +13,8 @@ ce que vous saisissez reste dans ce navigateur.
 Trois mots reviennent à chaque étape.
 
 - **Artifactory** est votre dépôt interne d'images de conteneur. Rien ne s'y exécute : l'hôte Linux et les proxys
-  cloud y récupèrent des images.
+  cloud y récupèrent des images. C'est le seul système de l'installation qui accède à Internet, une fois par
+  version.
 - **Le pack** (`.pak`) est le fichier que VCF Operations installe : les tableaux de bord, les définitions d'alerte,
   le modèle d'objets et l'adresse de l'image de l'adaptateur. Il ne contient pas l'adaptateur. Il vous arrive dans
   l'image du pack, `nsxfederation-pak`, qui contient trois fichiers et n'est jamais exécutée.
