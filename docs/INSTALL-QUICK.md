@@ -10,6 +10,12 @@ browser.
 
 ## How the pieces fit
 
+The pack and the adapter take two different roads. The pack goes from Artifactory to the Linux host, where its
+address is rewritten, and then into VCF Operations. The adapter image goes from Artifactory straight to the cloud
+proxy. The numbers of the picture are the steps of this guide.
+
+![What each image holds and where it goes, numbered by the steps of this guide](img/quick-install-concept.svg)
+
 Three words come back in every step.
 
 - **Artifactory** is your internal store of container images. Nothing runs there: the Linux host and the cloud
@@ -20,12 +26,6 @@ Three words come back in every step.
 - **The adapter** is the program that reads NSX. It is a container image of its own, `nsxfederation`: the adapter
   code, Python and the Linux libraries it needs. It is not an operating system: it has no kernel and uses the one
   of the cloud proxy that runs it.
-
-The pack and the adapter take two different roads. The pack goes from Artifactory to the Linux host, where its
-address is rewritten, and then into VCF Operations. The adapter image goes from Artifactory straight to the cloud
-proxy. The numbers of the picture are the steps of this guide.
-
-![What each image holds and where it goes, numbered by the steps of this guide](img/quick-install-concept.svg)
 
 ## What you need
 
