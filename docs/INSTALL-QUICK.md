@@ -11,6 +11,11 @@ digests given in the notes of that [release](https://github.com/sorinplaton/vcf-
 
 Replace `artifactory.example.com` and `vcfops-approved` with your own names in every command.
 
+The same steps exist as a page that fills your names into every command, with the Artifactory set-up before
+them: [INSTALL-RUNBOOK.html](INSTALL-RUNBOOK.html). It is one HTML file: take it from a clone of the repository,
+or download it, and open it in a browser. It loads nothing from the network, and what you type stays in that
+browser.
+
 ![The systems of the install and the network flows between them](img/quick-install-flows.svg)
 
 ## What you need

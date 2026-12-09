@@ -8,7 +8,9 @@ from there. Only Artifactory needs to reach Docker Hub, and no step needs GitHub
 comes out of the pack image with it. Only the optional install scripts of steps 8 and 9 come from the repository on
 GitHub. No signature tool is needed; a site that wants to check the signatures of the
 release as well follows [Optional: check the signatures](#optional-check-the-signatures). Once the images are
-approved, the person who installs can follow the short version, [INSTALL-QUICK.md](INSTALL-QUICK.md).
+approved, the person who installs can follow the short version, [INSTALL-QUICK.md](INSTALL-QUICK.md), or the page
+that fills the names of the site into every command, [INSTALL-RUNBOOK.html](INSTALL-RUNBOOK.html) (one HTML file to
+open in a browser from a clone or a download).
 
 Steps 2 to 7 were tested on 2026-11-26 with releases `v1.13.3`, `v1.13.5` and `v1.13.6`, against JFrog Container
 Registry 7.161.26 (the free edition of Artifactory) behind HTTPS with an internal CA. The path then ran end to end

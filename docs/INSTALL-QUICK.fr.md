@@ -11,6 +11,11 @@ digests indiqués dans les notes de cette [version](https://github.com/sorinplat
 
 Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms dans chaque commande.
 
+Les mêmes étapes existent sous la forme d'une page qui place vos noms dans chaque commande, précédées de la
+préparation d'Artifactory : [INSTALL-RUNBOOK.fr.html](INSTALL-RUNBOOK.fr.html). C'est un seul fichier HTML : prenez-le
+dans un clone du dépôt, ou téléchargez-le, et ouvrez-le dans un navigateur. Il ne charge rien depuis le réseau, et
+ce que vous saisissez reste dans ce navigateur.
+
 ![Les systèmes de l'installation et les flux réseau entre eux](img/quick-install-flows.fr.svg)
 
 ## Ce qu'il vous faut
