@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 880" width="1100" height="880" font-family="system-ui,-apple-system,Segoe UI,Arial,sans-serif" role="img" aria-label="NSX Federation pack: what each image holds and where it goes">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#18212b"/></marker></defs>
+<rect width="1100" height="880" rx="14" fill="#ffffff" stroke="#c9d1db"/>
+<text x="28" y="40" font-size="20" font-weight="600" fill="#18212b">NSX Federation pack: what each image holds and where it goes</text>
+<path d="M550,150 L550,214" fill="none" stroke="#18212b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="566" y="186" font-size="12.5" fill="#5a6675">before this guide</text>
+<path d="M320,336 L252,336" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="286" cy="336" r="12" fill="#18212b"/><text x="286" y="340.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<path d="M780,336 L848,336" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="814" cy="336" r="12" fill="#18212b"/><text x="814" y="340.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<path d="M140,436 L140,514" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="140" cy="474" r="12" fill="#18212b"/><text x="140" y="478.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<path d="M250,561 L960,561 L960,438" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="605" cy="561" r="12" fill="#18212b"/><text x="605" y="565.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<path d="M960,236 L960,152" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="960" cy="194" r="12" fill="#18212b"/><text x="960" y="198.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<rect x="450" y="70" width="200" height="80" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="550.0" y="108.0" font-size="16" font-weight="600" fill="#18212b" text-anchor="middle">Docker Hub</text><text x="550.0" y="127.0" font-size="12.5" fill="#5a6675" text-anchor="middle">the published release</text>
+<rect x="860" y="70" width="200" height="80" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="960.0" y="108.0" font-size="16" font-weight="600" fill="#18212b" text-anchor="middle">NSX managers</text><text x="960.0" y="127.0" font-size="12.5" fill="#5a6675" text-anchor="middle">Global and Local</text>
+<rect x="30" y="236" width="220" height="200" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="48" y="264" font-size="16" font-weight="600" fill="#18212b">Linux host</text><text x="48" y="283" font-size="12.5" fill="#5a6675">Docker and python3</text>
+<rect x="48" y="296" width="184" height="28" rx="5" fill="#f3f6fa" stroke="#c9d1db"/><text x="58" y="314.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">.pak, taken out</text>
+<path d="M70,324 L70,388" fill="none" stroke="#18212b" stroke-width="2"  marker-end="url(#a)"/><circle cx="70" cy="356" r="12" fill="#18212b"/><text x="70" y="360.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="352" font-size="12.5" fill="#5a6675">repack.py changes</text>
+<text x="92" y="368" font-size="12.5" fill="#5a6675">the address inside</text>
+<rect x="48" y="390" width="184" height="28" rx="5" fill="#f3f6fa" stroke="#c9d1db"/><text x="58" y="408.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">_site.pak, to install</text>
+<rect x="320" y="216" width="460" height="220" rx="11" fill="#f3f6fa" stroke="#18212b" stroke-width="1.5"/>
+<text x="338" y="240" font-size="12" font-weight="600" fill="#5a6675" letter-spacing=".08em">YOUR ARTIFACTORY</text>
+<rect x="338" y="252" width="204" height="168" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="356" y="280" font-size="16" font-weight="600" fill="#18212b">Pack image</text><text x="356" y="299" font-size="12.5" fill="#5a6675">three files, never run</text>
+<rect x="558" y="252" width="204" height="168" rx="9" fill="#e8f1fb" stroke="#0b5cad" stroke-width="2"/><text x="576" y="280" font-size="16" font-weight="600" fill="#0b5cad">Adapter image</text><text x="576" y="299" font-size="12.5" fill="#5a6675">the program that runs</text>
+<rect x="354" y="310" width="172" height="28" rx="5" fill="#f3f6fa" stroke="#c9d1db"/><text x="364" y="328.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">.pak, the pack file</text>
+<rect x="574" y="310" width="172" height="28" rx="5" fill="#ffffff" stroke="#0b5cad"/><text x="584" y="328.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">adapter code</text>
+<rect x="354" y="344" width="172" height="28" rx="5" fill="#f3f6fa" stroke="#c9d1db"/><text x="364" y="362.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">repack.py</text>
+<rect x="574" y="344" width="172" height="28" rx="5" fill="#ffffff" stroke="#0b5cad"/><text x="584" y="362.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">Python</text>
+<rect x="354" y="378" width="172" height="28" rx="5" fill="#f3f6fa" stroke="#c9d1db"/><text x="364" y="396.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">SHA256SUMS</text>
+<rect x="574" y="378" width="172" height="28" rx="5" fill="#ffffff" stroke="#0b5cad"/><text x="584" y="396.0" font-size="11.8" fill="#18212b" font-family="ui-monospace,Menlo,Consolas,monospace">Linux libraries</text>
+<rect x="850" y="236" width="220" height="200" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="868" y="264" font-size="16" font-weight="600" fill="#18212b">Cloud proxy</text><text x="868" y="283" font-size="12.5" fill="#5a6675">its own OS and kernel</text>
+<rect x="866" y="298" width="188" height="122" rx="6" fill="#f3f6fa" stroke="#c9d1db"/>
+<text x="880" y="319" font-size="12.5" fill="#5a6675">Docker engine</text>
+<rect x="880" y="332" width="160" height="72" rx="9" fill="#e8f1fb" stroke="#0b5cad" stroke-width="2"/><text x="960.0" y="366.0" font-size="16" font-weight="600" fill="#0b5cad" text-anchor="middle">Adapter</text><text x="960.0" y="385.0" font-size="12.5" fill="#5a6675" text-anchor="middle">running container</text>
+<rect x="30" y="516" width="220" height="90" rx="9" fill="#ffffff" stroke="#c9d1db" stroke-width="1.5"/><text x="48" y="544" font-size="16" font-weight="600" fill="#18212b">VCF Operations</text>
+<text x="48" y="564" font-size="12.5" fill="#5a6675">pack installed: dashboards,</text>
+<text x="48" y="581" font-size="12.5" fill="#5a6675">alerts, address of the adapter</text>
+<text x="28" y="648" font-size="13.5" font-weight="600" fill="#18212b">The numbers are the steps of this guide. The adapter, in blue, never travels inside the pack.</text>
+<path d="M28,678 L52,678" stroke="#18212b" stroke-width="2" stroke-dasharray="6 5"/><text x="60" y="682.5" font-size="12.8" fill="#18212b">Before this guide: both images are copied from Docker Hub into your Artifactory, by digest.</text>
+<circle cx="40" cy="706" r="11" fill="#18212b"/><text x="40" y="710.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="60" y="710.5" font-size="12.8" fill="#18212b">The Linux host pulls the pack image and takes the pack file and repack.py out of it.</text>
+<circle cx="40" cy="734" r="11" fill="#18212b"/><text x="40" y="738.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="60" y="738.5" font-size="12.8" fill="#18212b">repack.py writes the address of your Artifactory into the pack. The digest of the adapter image stays.</text>
+<circle cx="40" cy="762" r="11" fill="#18212b"/><text x="40" y="766.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="60" y="766.5" font-size="12.8" fill="#18212b">Each cloud proxy pulls the adapter image from your Artifactory, by its digest.</text>
+<circle cx="40" cy="790" r="11" fill="#18212b"/><text x="40" y="794.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="60" y="794.5" font-size="12.8" fill="#18212b">In a browser, you upload the rewritten pack, _site.pak, and VCF Operations installs it.</text>
+<circle cx="40" cy="818" r="11" fill="#18212b"/><text x="40" y="822.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<text x="60" y="822.5" font-size="12.8" fill="#18212b">You create the account. VCF Operations tells the cloud proxy which image to run, and the adapter starts.</text>
+<circle cx="40" cy="846" r="11" fill="#18212b"/><text x="40" y="850.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<text x="60" y="850.5" font-size="12.8" fill="#18212b">The adapter reads the NSX managers, read-only. Its data goes to VCF Operations through the cloud proxy.</text>
+</svg>

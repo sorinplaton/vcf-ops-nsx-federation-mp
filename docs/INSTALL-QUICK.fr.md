@@ -3,28 +3,47 @@
 La version courte du [guide d'installation en entreprise](INSTALL-ENTERPRISE.fr.md), pour la personne qui installe
 une fois les images approuvées. English version: [INSTALL-QUICK.md](INSTALL-QUICK.md).
 
-Ce guide suppose que les deux images de la version choisie sont dans votre dépôt des images approuvées, sous les
-digests indiqués dans les notes de cette [version](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases) :
-
-- `artifactory.example.com/vcfops-approved/nsxfederation-pak`, qui transporte le fichier du pack ;
-- `artifactory.example.com/vcfops-approved/nsxfederation`, l'image de l'adaptateur que le proxy cloud exécute.
-
-Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms dans chaque commande.
-
 Les mêmes étapes existent sous la forme d'une page qui place vos noms dans chaque commande, précédées de la
 préparation d'Artifactory : [INSTALL-RUNBOOK.fr.html](INSTALL-RUNBOOK.fr.html). C'est un seul fichier HTML : prenez-le
 dans un clone du dépôt, ou téléchargez-le, et ouvrez-le dans un navigateur. Il ne charge rien depuis le réseau, et
 ce que vous saisissez reste dans ce navigateur.
 
-![Les systèmes de l'installation et les flux réseau entre eux](img/quick-install-flows.fr.svg)
+## Comment les pièces s'assemblent
+
+Trois mots reviennent à chaque étape.
+
+- **Artifactory** est votre dépôt interne d'images de conteneur. Rien ne s'y exécute : l'hôte Linux et les proxys
+  cloud y récupèrent des images. C'est le seul système de l'installation qui accède à Internet, une fois par
+  version.
+- **Le pack** (`.pak`) est le fichier que VCF Operations installe : les tableaux de bord, les définitions d'alerte,
+  le modèle d'objets et l'adresse de l'image de l'adaptateur. Il ne contient pas l'adaptateur. Il vous arrive dans
+  l'image du pack, `nsxfederation-pak`, qui contient trois fichiers et n'est jamais exécutée.
+- **L'adaptateur** est le programme qui lit NSX. C'est une image de conteneur à part, `nsxfederation` : le code de
+  l'adaptateur, Python et les bibliothèques Linux dont il a besoin. Ce n'est pas un système d'exploitation : il n'a
+  pas de noyau et utilise celui du proxy cloud qui l'exécute.
+
+Le pack et l'adaptateur prennent deux chemins différents. Le pack va d'Artifactory à l'hôte Linux, où son
+adresse est réécrite, puis dans VCF Operations. L'image de l'adaptateur va d'Artifactory directement au proxy
+cloud. Les numéros du schéma sont les étapes de ce guide.
+
+![Ce que contient chaque image et où elle va, numéroté selon les étapes de ce guide](img/quick-install-concept.fr.svg)
 
 ## Ce qu'il vous faut
 
+- Les deux images de la version choisie, dans votre dépôt des images approuvées, sous les digests indiqués dans
+  les notes de cette [version](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases) :
+  `artifactory.example.com/vcfops-approved/nsxfederation-pak`, qui transporte le fichier du pack, et
+  `artifactory.example.com/vcfops-approved/nsxfederation`, l'image de l'adaptateur que le proxy cloud exécute.
+  Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms dans chaque commande.
 - Un hôte Linux avec Docker et `python3`, connecté à Artifactory. Il n'a besoin d'aucun accès à Internet : le pack
   et le script qui le réécrit sortent tous deux de l'image du pack.
 - Un accès root à chaque proxy cloud qui exécutera le compte.
 - Le changement approuvé pour l'option des packs non signés dans VCF Operations.
 - Un compte NSX en lecture seule, valable sur les Global Managers et les Local Managers.
+- Les flux réseau du schéma ci-dessous. Chaque flèche part du système qui ouvre la connexion. Ses numéros comptent
+  les flux, et sa légende nomme les étapes qui utilisent chaque flux.
+
+![Les systèmes de l'installation et les flux réseau entre eux](img/quick-install-flows.fr.svg)
 
 ## 1. Sortir le pack de son image
 
