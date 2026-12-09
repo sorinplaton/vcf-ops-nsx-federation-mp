@@ -219,8 +219,8 @@ In December 2026 the 1.14.3 build, whose content release 1.14.4 carries, was ins
 on a collector group of two cloud proxies (VCF Operations 9.1.2). After the shutdown of the member that ran the
 account, the other member collected 649 seconds later from the image it already held, and the account moved back
 when the first member returned. The active Global Manager was powered off during these runs (first both Global
-Managers, then only the active one), so they show the degraded mode, not a complete collection. Release 1.14.4
-itself has not been installed in the lab.
+Managers, then only the active one), so they show the degraded mode and its alerts, which were open on the
+federation object, not a complete collection. Release 1.14.4 itself has not been installed in the lab.
 [SUPPORT.md](SUPPORT.md#what-was-tested-with-what) lists what was tested and what was not.
 
 ## Support
