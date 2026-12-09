@@ -117,6 +117,19 @@ def test_the_sha256sums_next_to_the_pack_is_checked(tmp_path):
     assert r.returncode == 1 and "MISMATCH" in r.stderr and "SHA256SUMS" in r.stderr
 
 
+def test_a_sha256sums_that_also_lists_repack_is_read_for_the_pack(tmp_path):
+    """From 1.14.4 the pack image carries repack.py, and SHA256SUMS lists it next to the pack, in either order."""
+    p = make_pak(tmp_path)
+    other = f"{'1' * 64}  repack.py\n"
+    for text in (f"{sha(p)}  {p.name}\n{other}", f"{other}{sha(p)}  {p.name}\n"):
+        (tmp_path / "SHA256SUMS").write_text(text)
+        r = run_without_cosign(tmp_path, p)
+        assert r.returncode == 0 and "matches SHA256SUMS" in r.stdout, r.stderr
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  {p.name}\n{sha(p)}  repack.py\n")   # the hash of another line
+    r = run_without_cosign(tmp_path, p)
+    assert r.returncode == 1 and "MISMATCH" in r.stderr
+
+
 def test_the_sha256_file_of_the_github_release_is_checked(tmp_path):
     p = make_pak(tmp_path)
     side = tmp_path / (p.name + ".sha256")

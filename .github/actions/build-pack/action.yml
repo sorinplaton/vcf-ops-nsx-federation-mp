@@ -91,20 +91,31 @@ runs:
         echo "Full report: NSXFederation_$V.trivy.txt. Gate: HIGH or CRITICAL with a fix available."
         $T image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMG"
 
-    - name: Pack image (the .pak in a FROM scratch image)
+    - name: Pack image (the .pak and repack.py in a FROM scratch image)
       id: k
       shell: bash
       env:
         V: ${{ steps.v.outputs.version }}
         REF: ${{ inputs.pak-image }}
+        AD: ${{ steps.p.outputs.digest }}
       run: |
         cp "${{ steps.p.outputs.pak }}" pak-image/
-        (cd pak-image && sha256sum "NSXFederation_$V.pak" > SHA256SUMS)
+        # repack.py goes with the pack: a site that installs from its own registry rewrites the address with it and
+        # needs nothing from GitHub. SHA256SUMS lists both files.
+        cp tools/repack.py pak-image/
+        (cd pak-image && sha256sum "NSXFederation_$V.pak" repack.py > SHA256SUMS)
         docker build --provenance=false --sbom=false --build-arg VERSION="$V" --build-arg RELEASE="${{ inputs.release }}" \
           --build-arg ADAPTER_DIGEST="${{ steps.p.outputs.digest }}" -t "$REF" pak-image
         docker push "$REF" | tee /tmp/push.txt
         echo "digest=$(sed -n 's/.*digest: \(sha256:[0-9a-f]*\).*/\1/p' /tmp/push.txt)" >> "$GITHUB_OUTPUT"
-        # round trip: the file that comes out of the image is the file that went in
+        # round trip: the files that come out of the image are the files that went in
         rm -rf /tmp/out && mkdir /tmp/out && docker create --name pakout "$REF" >/dev/null
         docker cp pakout:/pak/. /tmp/out/ && docker rm pakout >/dev/null
         (cd /tmp/out && sha256sum -c SHA256SUMS)
+        cmp tools/repack.py /tmp/out/repack.py
+        # and the repack.py that came out rewrites a copy of the pack that came out: new address, same digest
+        cp "/tmp/out/NSXFederation_$V.pak" /tmp/site.pak
+        python3 /tmp/out/repack.py /tmp/site.pak registry.example.test approved/nsxfederation > /tmp/site.conf
+        grep -qx 'REGISTRY=registry.example.test' /tmp/site.conf
+        grep -qx 'REPOSITORY=/approved/nsxfederation' /tmp/site.conf
+        grep -qx "DIGEST=$AD" /tmp/site.conf

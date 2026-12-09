@@ -15,7 +15,8 @@ Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms da
 
 ## Ce qu'il vous faut
 
-- Un hôte Linux avec Docker, `python3`, `unzip` et `curl`, connecté à Artifactory.
+- Un hôte Linux avec Docker et `python3`, connecté à Artifactory. Il n'a besoin d'aucun accès à Internet : le pack
+  et le script qui le réécrit sortent tous deux de l'image du pack.
 - Un accès root à chaque proxy cloud qui exécutera le compte.
 - Le changement approuvé pour l'option des packs non signés dans VCF Operations.
 - Un compte NSX en lecture seule, valable sur les Global Managers et les Local Managers.
@@ -27,7 +28,7 @@ Remplacez `artifactory.example.com` et `vcfops-approved` par vos propres noms da
 ```bash
 ART=artifactory.example.com
 APPROVED=vcfops-approved
-RELEASE=1.14.3                       # ou 1.13.6, la dernière sur Debian 12
+RELEASE=1.14.4                       # ou 1.13.6, la dernière sur Debian 12
 
 docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
 docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
@@ -35,27 +36,35 @@ rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
 (cd pak && sha256sum -c SHA256SUMS)
 ```
 
-Résultat attendu : `NSXFederation_1.14.3.pak: OK`. Le digest affiché par `docker pull` doit être le digest de
-l'image du pack indiqué dans les notes de version. Avec `RELEASE=1.13.6`, le pack est `NSXFederation_1.13.0.pak` :
-utiliser ce nom dans les commandes ci-dessous.
+Résultat attendu : `NSXFederation_1.14.3.pak: OK` et `repack.py: OK`. Le digest affiché par `docker pull` doit être
+le digest de l'image du pack indiqué dans les notes de version. La version 1.14.4 livre le pack de version 1.14.3.
+Avec `RELEASE=1.13.6`, le pack est `NSXFederation_1.13.0.pak` : utiliser ce nom dans les commandes ci-dessous.
 
 ## 2. Faire pointer le pack vers votre Artifactory
 
 *Où : l'hôte Linux.*
 
-Le pack publié indique au proxy cloud de récupérer l'image de l'adaptateur sur `ghcr.io`. `repack.py` remplace
-cette adresse par celle de votre dépôt et laisse le digest de l'image tel quel.
+Le pack publié indique au proxy cloud de récupérer l'image de l'adaptateur sur `ghcr.io`. `repack.py`, sorti de
+l'image du pack en même temps que le pack, remplace cette adresse par celle de votre dépôt et laisse le digest de
+l'image tel quel.
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.3/tools/repack.py
 cp pak/NSXFederation_1.14.3.pak NSXFederation_1.14.3_site.pak
-python3 repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
+python3 pak/repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
 sha256sum NSXFederation_1.14.3_site.pak      # à enregistrer avec le changement
 ```
 
 Résultat attendu : `REGISTRY=artifactory.example.com`, `REPOSITORY=/vcfops-approved/nsxfederation`, et une ligne
 `DIGEST` égale au digest de l'image de l'adaptateur indiqué dans les notes de version. `NSXFederation_1.14.3_site.pak` est le
 fichier à installer.
+
+L'image du pack contient `repack.py` à partir de la version 1.14.4. Pour une version antérieure, le télécharger une
+fois depuis le tag de cette version, sur une machine qui atteint GitHub, et lancer `python3 repack.py` au lieu de
+`python3 pak/repack.py` :
+
+```bash
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v$RELEASE/tools/repack.py
+```
 
 ## 3. Permettre au proxy cloud de récupérer l'image
 

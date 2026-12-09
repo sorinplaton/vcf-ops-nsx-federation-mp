@@ -4,8 +4,9 @@ Ce guide installe le pack NSX Federation dans une organisation où tout ce qui s
 JFrog Artifactory, et où Artifactory prend les images publiques sur Docker Hub. Le pack et l'image de son
 adaptateur sont publiés sur Docker Hub par le workflow de publication du projet. L'organisation les récupère via
 Artifactory, les analyse, les copie par leur digest dans un dépôt d'images approuvées, enregistre la somme de
-contrôle du pack, et installe depuis ce dépôt. Seuls Artifactory et l'hôte de promotion ont besoin de joindre GitHub
-ou Docker Hub. L'hôte de promotion télécharge un seul fichier sur GitHub, une seule fois (étape 2). Aucun outil de
+contrôle du pack, et installe depuis ce dépôt. Seul Artifactory a besoin de joindre Docker Hub, et aucune étape n'a
+besoin de GitHub : le script qui réécrit le pack sort de l'image du pack avec lui. Seuls les scripts d'installation
+facultatifs des étapes 8 et 9 viennent du dépôt sur GitHub. Aucun outil de
 signature n'est nécessaire ; un site qui veut aussi vérifier les signatures de la version suit
 [Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures). Une fois les images approuvées, la
 personne qui installe peut suivre la version courte, [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md).
@@ -34,16 +35,17 @@ Trois éléments sont publiés pour chaque version :
 
 | Élément | Emplacement | Contenu |
 | --- | --- | --- |
-| Image du pack | `docker.io/sorinplaton/nsxfederation-pak:<release>` | Le fichier `.pak` et un fichier `SHA256SUMS`, dans une image construite `FROM scratch` : ni système d'exploitation, ni shell. Elle ne peut pas s'exécuter ; elle ne fait que transporter le fichier |
+| Image du pack | `docker.io/sorinplaton/nsxfederation-pak:<release>` | Le fichier `.pak`, `repack.py` (le script de l'étape 7, à partir de la version 1.14.4) et un fichier `SHA256SUMS`, dans une image construite `FROM scratch` : ni système d'exploitation, ni shell. Elle ne peut pas s'exécuter ; elle ne fait que transporter les fichiers |
 | Image de l'adaptateur | `docker.io/sorinplaton/nsxfederation@sha256:<digest>` | Le collecteur que le proxy cloud exécute. Le pack la désigne par son digest |
 | Version GitHub | `github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases` | Le même `.pak`, sa somme de contrôle, son bundle de signature et un SBOM de l'image de l'adaptateur. Inutile dans ce mode |
 
 Les deux images sont octet pour octet celles de `ghcr.io/sorinplaton/`, avec les mêmes digests.
 
 Le numéro de version publiée et la version du pack sont deux numéros distincts. La version publiée (le tag Git,
-`1.14.3`) change à chaque publication ; la version du pack (dans `pack/manifest.txt` et dans le nom de fichier,
+`1.14.4`) change à chaque publication ; la version du pack (dans `pack/manifest.txt` et dans le nom de fichier,
 `NSXFederation_1.14.3.pak`) ne change que lorsque le contenu du pack change : modèle d'objets, alertes, tableaux de
-bord, code de l'adaptateur. La version 1.14.3 a la version de pack 1.14.3. Les versions `1.13.1` à `1.13.7` ont
+bord, code de l'adaptateur. La version 1.14.4 a la version de pack 1.14.3 : elle ajoute `repack.py` à l'image du
+pack et ne change pas le contenu du pack. Les versions `1.13.1` à `1.13.7` ont
 changé la construction, la signature et la documentation : elles livrent donc toutes un pack qui indique 1.13.0. Le
 fichier n'est pas le même dans chacune d'elles : `1.13.5` a reconstruit l'image de l'adaptateur avec des dépendances
 vérifiées par empreinte, et son pack désigne donc un autre digest d'adaptateur que le pack de `1.13.3`. Identifier
@@ -168,7 +170,7 @@ des objets, des adaptateurs et des alertes.
 | --- | --- | --- | --- |
 | Artifactory | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` | TCP 443 | Le dépôt distant Docker Hub. La plupart des instances Artifactory l'ont déjà |
 | Hôte de promotion | Artifactory | TCP 443 | Récupération depuis le dépôt distant, push vers `vcfops-approved` |
-| Hôte de promotion | `raw.githubusercontent.com` | TCP 443 | Une seule fois, pour télécharger `repack.py` (étape 2). Il peut aussi passer par un dépôt distant générique d'Artifactory |
+| Hôte de promotion ou poste d'administration | `github.com` | TCP 443 | Seulement pour les scripts d'installation des étapes 8 et 9 (`install/`, depuis un clone du dépôt). Une installation par l'interface n'a besoin de rien sur GitHub : l'image du pack contient `repack.py`. Seule une version antérieure à 1.14.4 a besoin de `raw.githubusercontent.com`, une seule fois, pour télécharger `repack.py` (étape 2) |
 | Hôte de promotion | `quay.io` et les hôtes vers lesquels il renvoie le téléchargement des couches | TCP 443 | Seulement avec la variante Docker de l'étape 2, qui exécute skopeo à partir de son image. L'image peut aussi passer par un dépôt distant d'Artifactory |
 | Hôte de promotion ou poste d'administration | VCF Operations | TCP 443 | Installation du pack et création du compte (étape 9) |
 | Chaque proxy cloud du groupe de collecteurs | Artifactory | TCP 443 | Récupération de l'image de l'adaptateur depuis `vcfops-approved`, sans authentification |
@@ -228,9 +230,14 @@ sudo apt-get install -y skopeo python3 unzip curl
 
 # RHEL, Rocky Linux ou AlmaLinux
 sudo dnf install -y skopeo python3 unzip curl
+```
 
-# repack.py, le seul fichier du dépôt dont ce mode a besoin, depuis le tag de la version
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.3/tools/repack.py
+`repack.py`, le script de l'étape 7, n'a pas à être téléchargé : il sort de l'image du pack en même temps que le
+pack (étape 3). L'image du pack le contient à partir de la version 1.14.4. Pour une version antérieure, le
+télécharger une fois depuis le tag de cette version et lancer `python3 repack.py` à l'étape 7 :
+
+```bash
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v<version>/tools/repack.py
 ```
 
 **Docker au lieu de skopeo.** Beaucoup de sites autorisent Docker sur un hôte mais pas de paquets supplémentaires.
@@ -264,7 +271,7 @@ enregistré :
 ART=artifactory.example.com          # nom d'hôte d'Artifactory, avec :port s'il n'écoute pas sur 443
 HUB=dockerhub-remote                 # clé du dépôt distant Docker Hub
 APPROVED=vcfops-approved             # clé du dépôt local de l'étape 1
-RELEASE=1.14.3                       # version à installer : le tag de la version GitHub sans le v
+RELEASE=1.14.4                       # version à installer : le tag de la version GitHub sans le v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # jeton d'identité du compte de promotion
 ```
@@ -299,9 +306,10 @@ EOF
 ls pak/ && (cd pak && sha256sum -c SHA256SUMS)
 ```
 
-Résultat attendu : `pak/NSXFederation_<version>.pak` et `pak/SHA256SUMS`, puis `NSXFederation_<version>.pak: OK`.
-La version du pack peut différer du numéro de la version publiée : une version qui ne change que la documentation
-garde la version de pack de la précédente.
+Résultat attendu : `pak/NSXFederation_<version>.pak`, `pak/repack.py` et `pak/SHA256SUMS`, puis
+`NSXFederation_<version>.pak: OK` et `repack.py: OK`. La version du pack peut différer du numéro de la version
+publiée : une version qui ne change pas le contenu du pack garde la version de pack de la précédente (la version
+1.14.4 livre `NSXFederation_1.14.3.pak`).
 
 Sur une machine avec Docker qui fait confiance à Artifactory, le même fichier s'obtient avec `docker pull`,
 `docker create --name pak <image>`, `docker cp pak:/pak/. ./` et `docker rm pak`.
@@ -386,14 +394,15 @@ Si un digest diffère, supprimer ce tag de `vcfops-approved` et copier avec skop
 
 ## 7. Faire pointer le pack vers le dépôt des images approuvées
 
-*À exécuter sur : l'hôte de promotion.* `repack.py` réécrit les lignes `REGISTRY` et `REPOSITORY` à l'intérieur du
+*À exécuter sur : l'hôte de promotion.* `repack.py`, sorti de l'image du pack à l'étape 3, réécrit les lignes
+`REGISTRY` et `REPOSITORY` à l'intérieur du
 pack, dans le fichier même, et affiche le fichier `.conf` réécrit. Travailler sur une copie, pour que l'original
 reste tel qu'il a été publié :
 
 ```bash
 V=$(ls pak/NSXFederation_*.pak | sed 's/.*NSXFederation_\(.*\)\.pak/\1/')
 cp pak/NSXFederation_$V.pak NSXFederation_${V}_site.pak
-python3 repack.py NSXFederation_${V}_site.pak $ART $APPROVED/nsxfederation | grep -E '^(REGISTRY|REPOSITORY|DIGEST)='
+python3 pak/repack.py NSXFederation_${V}_site.pak $ART $APPROVED/nsxfederation | grep -E '^(REGISTRY|REPOSITORY|DIGEST)='
 ```
 
 Résultat attendu :
@@ -727,8 +736,8 @@ mêmes valeurs.
 Artifactory : cosign lit la signature stockée à côté de chaque image (tag `sha256-<digest>.sig`), et Artifactory la
 sert depuis Docker Hub comme n'importe quel autre tag.
 
-La première vérification porte sur l'image du pack. Son digest couvre chaque octet du `.pak` et de `SHA256SUMS`, si
-bien qu'elle couvre aussi le fichier de l'étape 3 :
+La première vérification porte sur l'image du pack. Son digest couvre chaque octet du `.pak`, de `repack.py` et de
+`SHA256SUMS`, si bien qu'elle couvre aussi les fichiers de l'étape 3 :
 
 ```bash
 cosign login $ART -u "$ART_USER" -p "$ART_TOKEN"
@@ -791,7 +800,7 @@ Faire pointer `FEDMP_IMAGE_REPO` vers `vcfops-approved` une fois les signatures 
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy ci-dessus
-export FEDMP_RELEASE=<version, ex. 1.14.3>                            # facultatif : refuse les signatures des autres versions
+export FEDMP_RELEASE=<version, ex. 1.14.4>                            # facultatif : refuse les signatures des autres versions
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
 install/install_unsigned.sh NSXFederation_${V}_site.pak
 ```

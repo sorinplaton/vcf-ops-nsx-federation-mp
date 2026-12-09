@@ -15,7 +15,8 @@ Replace `artifactory.example.com` and `vcfops-approved` with your own names in e
 
 ## What you need
 
-- A Linux host with Docker, `python3`, `unzip` and `curl`, logged in to Artifactory.
+- A Linux host with Docker and `python3`, logged in to Artifactory. It needs no access to the Internet: the pack
+  and the script that rewrites it both come out of the pack image.
 - Root access to each cloud proxy that will run the account.
 - The approved change for the unsigned-pack setting in VCF Operations.
 - A read-only NSX account that works on the Global Managers and the Local Managers.
@@ -27,7 +28,7 @@ Replace `artifactory.example.com` and `vcfops-approved` with your own names in e
 ```bash
 ART=artifactory.example.com
 APPROVED=vcfops-approved
-RELEASE=1.14.3                       # or 1.13.6, the last on Debian 12
+RELEASE=1.14.4                       # or 1.13.6, the last on Debian 12
 
 docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
 docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
@@ -35,26 +36,32 @@ rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
 (cd pak && sha256sum -c SHA256SUMS)
 ```
 
-Expected: `NSXFederation_1.14.3.pak: OK`. The digest that `docker pull` prints must be the pack image digest of
-the release notes. With `RELEASE=1.13.6` the pack is `NSXFederation_1.13.0.pak`: use that name in the commands
-below.
+Expected: `NSXFederation_1.14.3.pak: OK` and `repack.py: OK`. The digest that `docker pull` prints must be the pack
+image digest of the release notes. Release 1.14.4 carries the pack of version 1.14.3. With `RELEASE=1.13.6` the
+pack is `NSXFederation_1.13.0.pak`: use that name in the commands below.
 
 ## 2. Point the pack at your Artifactory
 
 *Where: the Linux host.*
 
-The released pack tells the cloud proxy to pull the adapter image from `ghcr.io`. `repack.py` changes that
-address to your repository and leaves the image digest as it is.
+The released pack tells the cloud proxy to pull the adapter image from `ghcr.io`. `repack.py`, which came out of
+the pack image with the pack, changes that address to your repository and leaves the image digest as it is.
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v1.14.3/tools/repack.py
 cp pak/NSXFederation_1.14.3.pak NSXFederation_1.14.3_site.pak
-python3 repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
+python3 pak/repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
 sha256sum NSXFederation_1.14.3_site.pak      # record this value with the change
 ```
 
 Expected: `REGISTRY=artifactory.example.com`, `REPOSITORY=/vcfops-approved/nsxfederation`, and a `DIGEST` line
 equal to the adapter image digest of the release notes. `NSXFederation_1.14.3_site.pak` is the file to install.
+
+The pack image carries `repack.py` from release 1.14.4. For an older release, download it once from the tag of
+that release, on a machine that reaches GitHub, and run `python3 repack.py` instead of `python3 pak/repack.py`:
+
+```bash
+curl -LO https://raw.githubusercontent.com/sorinplaton/vcf-ops-nsx-federation-mp/v$RELEASE/tools/repack.py
+```
 
 ## 3. Let the cloud proxy pull the image
 

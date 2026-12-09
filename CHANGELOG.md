@@ -2,6 +2,26 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## 1.14.4 (not released yet)
+
+Release 1.14.4, pack version 1.14.3. The content of the pack does not change: adapter code, object model, alert
+definitions and the base of the adapter image are those of 1.14.3. The pack image changes. The workflow builds the
+pack again, as for every release: its SHA-256 and the adapter digest it names are those of the 1.14.4 release
+notes.
+
+- Pack image (`nsxfederation-pak`): it now carries `repack.py` next to the pack, and `SHA256SUMS` lists both
+  files. An install from an internal registry (INSTALL-QUICK, INSTALL-ENTERPRISE) no longer downloads `repack.py`
+  from `raw.githubusercontent.com`: the host that prepares the pack talks to the registry only. The digest and the
+  signature of the pack image now cover the script as well. Up to 1.14.3 the image held the pack and `SHA256SUMS`.
+- Build: after the push, the workflow takes both files out of the image, checks them against `SHA256SUMS`, and runs
+  that `repack.py` on a copy of that pack (new address, same adapter digest). A pull request that changes
+  `tools/repack.py` now runs the build.
+- Install guides (EN, FR): step 2 of INSTALL-QUICK and step 7 of INSTALL-ENTERPRISE run `pak/repack.py`, and say
+  where to get the script for an older release. The network table of INSTALL-ENTERPRISE names `github.com` only
+  for the optional install scripts of steps 8 and 9. Both guides name release 1.14.4.
+- `install/verify_pak.sh` is unchanged: in a `SHA256SUMS` with several lines it reads the line of the pack (test
+  added).
+
 ## 1.14.3 (not released yet)
 
 Pack version 1.14.3. The adapter code, the object model and the alert, symptom and recommendation definitions are

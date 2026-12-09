@@ -243,8 +243,8 @@ def enterprise_network(fr):
     p.append(chip(40, 110, 240, "Docker Hub", "registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"))
     p.append(chip(40, 250, 240, "Sigstore (facultatif)" if fr else "Sigstore (optional)", "tuf-repo-cdn.sigstore.dev",
                   "rekor.sigstore.dev", optional=True))
-    p.append(chip(40, 372, 240, "github.com", "raw.githubusercontent.com",
-                  "repack.py ; cosign facultatif" if fr else "repack.py; cosign optional"))
+    p.append(chip(40, 372, 240, "github.com", "scripts d'installation (étapes 8, 9)" if fr else "install scripts (steps 8, 9)",
+                  "cosign : facultatif" if fr else "cosign: optional"))
     p.append(box(C1, R1, BW, BH, BLUE, "Artifactory", "HTTPS"))
     p.append(box(C1, R3, BW, BH, GREEN, "Hôte de promotion" if fr else "Promotion host"))
     p.append(box(C2, R3, BW, BH, PURPLE, "VCF Operations"))
