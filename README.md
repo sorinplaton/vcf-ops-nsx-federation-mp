@@ -104,6 +104,7 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `tools/gen_diagrams.py` | Draws the diagrams of the install guides and of the release guide into `docs/img`, in English and French |
 | `tools/gen_quick_diagram.py` | Draws the diagram of `docs/INSTALL-QUICK.md` (`docs/img/quick-install-flows.svg` and its French version) |
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
+| `docs/INSTALL-RUNBOOK.html` | The install from JFrog Artifactory as one HTML page to open in a browser: it fills the names of the site into every command, with a done box per step, and loads nothing from the network ([French](docs/INSTALL-RUNBOOK.fr.html)) |
 | `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: pull, scan, promote, install, with an optional signature check ([French](docs/INSTALL-ENTERPRISE.fr.md)) |
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
 | `docs/BETA-LAB.md` | The lab test of 1.14.0 (as the beta 1.14.0-beta.1): checklist, findings, and the rollback to 1.13.x |
@@ -213,6 +214,14 @@ and cancelled ([docs/BETA-LAB.md](docs/BETA-LAB.md#findings-of-the-lab-run-2026-
 most other alert definitions have never fired in the lab, because the lab has none of those faults. Offline, the
 test suite injects them one at a time and 85 of the 87 alert definitions fire
 ([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations have not been tested.
+
+In December 2026 the 1.14.3 build, whose content release 1.14.4 carries, was installed through the lab Artifactory
+on a collector group of two cloud proxies (VCF Operations 9.1.2). After the shutdown of the member that ran the
+account, the other member collected 649 seconds later from the image it already held, and the account moved back
+when the first member returned. The active Global Manager was powered off during these runs (first both Global
+Managers, then only the active one), so they show the degraded mode and its alerts, which were open on the
+federation object, not a complete collection. Release 1.14.4 itself has not been installed in the lab.
+[SUPPORT.md](SUPPORT.md#what-was-tested-with-what) lists what was tested and what was not.
 
 ## Support
 

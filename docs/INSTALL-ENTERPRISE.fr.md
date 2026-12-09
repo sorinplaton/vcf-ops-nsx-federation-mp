@@ -9,7 +9,9 @@ besoin de GitHub : le script qui réécrit le pack sort de l'image du pack avec 
 facultatifs des étapes 8 et 9 viennent du dépôt sur GitHub. Aucun outil de
 signature n'est nécessaire ; un site qui veut aussi vérifier les signatures de la version suit
 [Facultatif : vérifier les signatures](#facultatif--vérifier-les-signatures). Une fois les images approuvées, la
-personne qui installe peut suivre la version courte, [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md).
+personne qui installe peut suivre la version courte, [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md), ou la page qui
+place les noms du site dans chaque commande, [INSTALL-RUNBOOK.fr.html](INSTALL-RUNBOOK.fr.html) (un seul fichier HTML
+à ouvrir dans un navigateur, depuis un clone ou un téléchargement).
 
 Les étapes 2 à 7 ont été testées le 2026-11-26 avec les versions `v1.13.3`, `v1.13.5` et `v1.13.6`, avec JFrog
 Container Registry 7.161.26 (l'édition gratuite d'Artifactory) servi en HTTPS avec une autorité interne. Ce mode a

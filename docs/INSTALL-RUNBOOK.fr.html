@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSX Federation 1.14.4 : installation depuis JFrog Artifactory</title>
+<style>
+:root {
+  /* layout: a sticky step list on the left, one reading column of steps on the right; commands are the content */
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #14233b;
+  --muted: #56657a;
+  --line: #d4dce8;
+  --accent: #2259c7;
+  --accent-soft: #e7eefb;
+  --ok: #1f7a4d;
+  --ok-soft: #e4f2ea;
+  --code-bg: #eef2f8;
+  --warn: #8a2f2f;
+  /* system fonts only: the page loads nothing from the network */
+  --font-body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1724; --surface: #172233; --ink: #e6ecf5; --muted: #9eacc0; --line: #2b3a52;
+    --accent: #7fa8ff; --accent-soft: #1d2f52; --ok: #5cc491; --ok-soft: #173326; --code-bg: #0d1420; --warn: #f09a9a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1724; --surface: #172233; --ink: #e6ecf5; --muted: #9eacc0; --line: #2b3a52;
+  --accent: #7fa8ff; --accent-soft: #1d2f52; --ok: #5cc491; --ok-soft: #173326; --code-bg: #0d1420; --warn: #f09a9a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; }
+header.top { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: 34px; line-height: 1.15; margin: 0; font-weight: 700; text-wrap: balance; }
+.lede { max-width: 68ch; color: var(--muted); margin: 0; }
+.lang { margin: 0; font-size: 14px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.fact b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.fact span { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+nav.steps { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 14px; }
+nav.steps h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+nav.steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.steps a { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); font-size: 14.5px; }
+nav.steps a:hover { background: var(--accent-soft); }
+nav.steps .n { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); min-width: 22px; }
+nav.steps a.done { color: var(--ok); }
+nav.steps a.done .n::after { content: " ✓"; }
+.progress { font-size: 13.5px; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+section.card > * { margin: 0; }
+h2.part { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 14px 0 -8px; font-weight: 600; }
+.head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.num { font-family: var(--font-mono); font-weight: 500; font-size: 14px; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 3px 9px; }
+h3 { font-size: 21px; line-height: 1.25; margin: 0; font-weight: 600; flex: 1 1 260px; text-wrap: balance; }
+.where { font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+p, li { max-width: 72ch; }
+ul, ol.do { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.cmd { display: flex; flex-direction: column; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.cmd pre { margin: 0; padding: 4px 16px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; color: var(--ink); white-space: pre; }
+.cmd pre .v { color: var(--accent); font-weight: 500; }
+.cmd pre .c { color: var(--muted); }
+.cmd button { align-self: flex-end; margin: 8px 8px 0; font: 600 12.5px var(--font-body); color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.cmd button:hover { border-color: var(--accent); }
+.expect { border-left: 4px solid var(--ok); background: var(--ok-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 15px; }
+.expect b { color: var(--ok); }
+.expect code, p code, li code, .note code { font-family: var(--font-mono); font-size: .88em; background: var(--code-bg); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.expect code { background: transparent; padding: 0; }
+.note { font-size: 14.5px; color: var(--muted); }
+.note b { color: var(--ink); }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+details > *:not(summary) { margin-top: 12px; }
+label.done { display: flex; gap: 10px; align-items: center; font-size: 14.5px; font-weight: 500; color: var(--muted); cursor: pointer; align-self: flex-start; }
+label.done input { width: 18px; height: 18px; accent-color: var(--ok); }
+.values { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 16px; }
+.values label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+.values input { font: 14px var(--font-mono); color: var(--accent); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+.rowbtn { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.rowbtn button { font: 600 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.flow div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; background: var(--bg); min-width: 0; }
+.flow div b { display: block; font-size: 15px; }
+.flow div small { color: var(--muted); font-size: 13px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.tablewrap { overflow-x: auto; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+@media (max-width: 860px) {
+  .page { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px 16px 48px; }
+  nav.steps { position: static; }
+  nav.steps ol { flex-direction: row; flex-wrap: wrap; }
+  h1 { font-size: 27px; }
+  section.card { padding: 18px 16px; }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="eyebrow">VCF Operations · procédure d'installation</div>
+    <p class="lang"><a href="INSTALL-RUNBOOK.html" hreflang="en" lang="en">English version</a></p>
+    <h1>Pack NSX Federation 1.14.4, installé depuis votre JFrog Artifactory</h1>
+    <p class="lede">Chaque image et chaque fichier vient de votre propre Artifactory. L'hôte Linux, les proxys cloud et VCF Operations n'ont besoin d'aucun accès à Internet ; seul Artifactory joint Docker Hub, une fois par version.</p>
+    <div class="facts">
+      <div class="fact"><b>Version · fichier du pack</b><span>1.14.4 · NSXFederation_1.14.3.pak</span></div>
+      <div class="fact"><b>Digest de l'image de l'adaptateur</b><span>sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb</span></div>
+      <div class="fact"><b>Digest de l'image du pack</b><span>sha256:cd3c55715cbf37cbbcb1540b434fd798f542ea614edfdb2ee0bbada796294d95</span></div>
+    </div>
+  </header>
+
+  <nav class="steps" aria-label="Étapes">
+    <div>
+      <h2>Avancement</h2>
+      <div class="progress"><span id="count">0</span> étape(s) faite(s) sur 8</div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div>
+      <h2>Une fois par version</h2>
+      <ol>
+        <li><a href="#values"><span class="n">·</span>Vos valeurs</a></li>
+        <li><a href="#a1" data-step="a1"><span class="n">A1</span>Préparer Artifactory</a></li>
+        <li><a href="#a2" data-step="a2"><span class="n">A2</span>Copier les deux images</a></li>
+      </ol>
+    </div>
+    <div>
+      <h2>Installation</h2>
+      <ol>
+        <li><a href="#s1" data-step="s1"><span class="n">1</span>Sortir le pack</a></li>
+        <li><a href="#s2" data-step="s2"><span class="n">2</span>Pointer le pack vers JFrog</a></li>
+        <li><a href="#s3" data-step="s3"><span class="n">3</span>Préparer chaque proxy cloud</a></li>
+        <li><a href="#s4" data-step="s4"><span class="n">4</span>Installer le pack</a></li>
+        <li><a href="#s5" data-step="s5"><span class="n">5</span>Créer le compte</a></li>
+        <li><a href="#s6" data-step="s6"><span class="n">6</span>Vérifier la collecte</a></li>
+      </ol>
+    </div>
+    <div>
+      <h2>Ensuite</h2>
+      <ol>
+        <li><a href="#trouble"><span class="n">·</span>En cas d'échec</a></li>
+        <li><a href="#upgrade"><span class="n">·</span>Mise à niveau, retour arrière</a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <main>
+    <section class="card" id="values">
+      <div class="head"><h3>Vos valeurs</h3></div>
+      <p>Saisissez vos noms une seule fois. Chaque commande ci-dessous se met à jour, avec vos valeurs en bleu. Elles restent dans ce navigateur.</p>
+      <div class="values">
+        <label for="v-ART">Hôte Artifactory (:port si autre que 443)<input id="v-ART" data-key="ART" value="artifactory.example.com" spellcheck="false" autocomplete="off"></label>
+        <label for="v-HUB">Clé du dépôt distant de Docker Hub<input id="v-HUB" data-key="HUB" value="dockerhub-remote" spellcheck="false" autocomplete="off"></label>
+        <label for="v-APPROVED">Clé du dépôt des images approuvées<input id="v-APPROVED" data-key="APPROVED" value="vcfops-approved" spellcheck="false" autocomplete="off"></label>
+        <label for="v-ART_USER">Compte de promotion dans Artifactory<input id="v-ART_USER" data-key="ART_USER" value="svc-vcfops-promote" spellcheck="false" autocomplete="off"></label>
+        <label for="v-LINUX">Hôte Linux, sous la forme compte@hôte<input id="v-LINUX" data-key="LINUX" value="admin@linux-host.example.com" spellcheck="false" autocomplete="off"></label>
+        <label for="v-PROXY">Hôte du proxy cloud<input id="v-PROXY" data-key="PROXY" value="cloud-proxy-01.example.com" spellcheck="false" autocomplete="off"></label>
+        <label for="v-OPS">Hôte de VCF Operations<input id="v-OPS" data-key="OPS" value="vcf-operations.example.com" spellcheck="false" autocomplete="off"></label>
+        <label for="v-CA">Fichier de l'autorité interne d'Artifactory<input id="v-CA" data-key="CA" value="internal-ca.crt" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div class="rowbtn"><button type="button" id="reset">Revenir aux exemples</button><span class="note">Aucun mot de passe ni jeton n'est demandé ici. Les commandes qui en ont besoin le lisent au clavier.</span></div>
+      <div class="flow" aria-label="Qui parle à qui">
+        <div><b>Artifactory</b><small>récupère les deux images sur Docker Hub, une fois par version</small></div>
+        <div><b>Hôte Linux</b><small>récupère l'image du pack dans Artifactory, réécrit le pack</small></div>
+        <div><b>Chaque proxy cloud</b><small>récupère l'image de l'adaptateur dans Artifactory, sans identifiant</small></div>
+        <div><b>Poste admin</b><small>envoie le pack depuis le navigateur, crée le compte</small></div>
+      </div>
+    </section>
+
+    <h2 class="part">Une fois par version : les images dans Artifactory</h2>
+
+    <section class="card" id="a1">
+      <div class="head"><span class="num">A1</span><h3>Préparer Artifactory</h3><span class="where">Interface d'Artifactory, administrateur</span></div>
+      <p>À faire une seule fois. À passer si ces éléments existent déjà.</p>
+      <ol class="do">
+        <li><b>Dépôt distant de Docker Hub.</b> Réutilisez celui que vous avez, ou créez-en un : Remote, Docker, URL <code>https://registry-1.docker.io/</code>, authentification par jeton activée.</li>
+        <li><b>Dépôt des images approuvées.</b> Local, Docker, clé <code data-t="[[APPROVED]]"></code>, API Docker V2. Seules les images promues y entrent.</li>
+        <li><b>Lecture anonyme sur ce seul dépôt.</b> Activez « Allow Anonymous Access », puis ajoutez une permission : ressource <code data-t="[[APPROVED]]"></code> seulement, utilisateur <code>anonymous</code>, action Read. Le proxy cloud récupère l'image sans identifiant, car VCF Operations n'a aucun réglage pour en donner un.</li>
+        <li><b>Compte de promotion.</b> <code data-t="[[ART_USER]]"></code> avec Read sur le dépôt distant et Read, Annotate, Deploy sur <code data-t="[[APPROVED]]"></code>. Créez-lui un jeton d'identité.</li>
+      </ol>
+      <p class="note">Ces adresses supposent la méthode d'accès Docker par défaut, Repository Path : <code data-t="[[ART]]/[[APPROVED]]/&lt;image&gt;"></code>. Avec la méthode Subdomain, l'adresse est <code data-t="[[APPROVED]].[[ART]]/&lt;image&gt;"></code>.</p>
+      <label class="done"><input type="checkbox" id="d-a1" data-step="a1">Artifactory est prêt</label>
+    </section>
+
+    <section class="card" id="a2">
+      <div class="head"><span class="num">A2</span><h3>Copier les deux images dans le dépôt des images approuvées</h3><span class="where">Hôte Linux, avec skopeo</span></div>
+      <p>Artifactory va chercher les deux images sur Docker Hub par son dépôt distant, et skopeo les copie par digest dans <code data-t="[[APPROVED]]"></code>. Les digests sont ceux des notes de la version 1.14.4.</p>
+      <p class="note">Seulement si Artifactory utilise un certificat émis par une autorité interne, donnez d'abord cette autorité à skopeo et à Docker :</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="sudo mkdir -p /etc/containers/certs.d/[[ART]] /etc/docker/certs.d/[[ART]]
+sudo cp [[CA]] /etc/containers/certs.d/[[ART]]/ca.crt
+sudo cp [[CA]] /etc/docker/certs.d/[[ART]]/ca.crt"></pre></div>
+      <p>Définissez les valeurs. Le jeton est saisi au clavier et n'est pas enregistré :</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="ART=[[ART]]
+HUB=[[HUB]]
+APPROVED=[[APPROVED]]
+RELEASE=1.14.4
+ART_USER=[[ART_USER]]
+read -rs ART_TOKEN
+AD_DIGEST=sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb
+PAK_DIGEST=sha256:cd3c55715cbf37cbbcb1540b434fd798f542ea614edfdb2ee0bbada796294d95"></pre></div>
+      <p>Copiez les deux images, puis relisez leurs digests :</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t='C="--all --preserve-digests --src-creds $ART_USER:$ART_TOKEN --dest-creds $ART_USER:$ART_TOKEN"
+skopeo copy $C docker://$ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST      docker://$ART/$APPROVED/nsxfederation:$RELEASE
+skopeo copy $C docker://$ART/$HUB/sorinplaton/nsxfederation-pak@$PAK_DIGEST docker://$ART/$APPROVED/nsxfederation-pak:$RELEASE
+
+for i in nsxfederation nsxfederation-pak; do
+  skopeo inspect --creds "$ART_USER:$ART_TOKEN" --format "$i {{.Digest}}" docker://$ART/$APPROVED/$i:$RELEASE
+done'></pre></div>
+      <div class="expect"><b>Résultat attendu :</b> <code>nsxfederation sha256:3b8bebb2…c31cbb</code> et <code>nsxfederation-pak sha256:cd3c5571…294d95</code>, les deux digests du haut de cette page.</div>
+      <details>
+        <summary>Pas de skopeo sur l'hôte : la même copie avec Docker</summary>
+        <p class="note">Docker ne conserve un digest qu'avec le magasin d'images containerd : <code>docker info</code> doit afficher <code>driver-type io.containerd.snapshotter.v1</code>. Vérifiez le digest après chaque push.</p>
+        <div class="cmd"><button type="button">Copier</button><pre data-t='docker login $ART -u "$ART_USER" --password-stdin <<< "$ART_TOKEN"
+for i in "nsxfederation@$AD_DIGEST" "nsxfederation-pak@$PAK_DIGEST"; do
+  docker pull $ART/$HUB/sorinplaton/$i
+  docker tag  $ART/$HUB/sorinplaton/$i $ART/$APPROVED/${i%@*}:$RELEASE
+  docker push $ART/$APPROVED/${i%@*}:$RELEASE | tail -1
+done
+docker logout $ART'></pre></div>
+        <p class="note">Chaque push doit se terminer par une ligne <code>digest: sha256:…</code> qui montre le digest ci-dessus. S'il diffère, supprimez ce tag et copiez avec skopeo.</p>
+      </details>
+      <label class="done"><input type="checkbox" id="d-a2" data-step="a2">Les deux images sont dans le dépôt des images approuvées, avec les bons digests</label>
+    </section>
+
+    <h2 class="part">Installation</h2>
+
+    <section class="card" id="s1">
+      <div class="head"><span class="num">1</span><h3>Sortir le pack de son image</h3><span class="where">Hôte Linux</span></div>
+      <p>L'hôte a besoin de Docker et de <code>python3</code>. Ouvrez-y un terminal depuis votre poste : <code data-t="ssh [[LINUX]]"></code>.</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="ART=[[ART]]
+APPROVED=[[APPROVED]]
+RELEASE=1.14.4
+
+docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
+docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
+rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
+(cd pak && sha256sum -c SHA256SUMS)"></pre></div>
+      <div class="expect"><b>Résultat attendu :</b> <code>NSXFederation_1.14.3.pak: OK</code> et <code>repack.py: OK</code>. La ligne <code>Digest:</code> de <code>docker pull</code> montre le digest de l'image du pack, <code>sha256:cd3c5571…294d95</code>.</div>
+      <p class="note">La version 1.14.4 livre le pack de version 1.14.3. C'est le nom du fichier, et la version que VCF Operations affiche.</p>
+      <label class="done"><input type="checkbox" id="d-s1" data-step="s1">Les deux fichiers sont sortis avec OK</label>
+    </section>
+
+    <section class="card" id="s2">
+      <div class="head"><span class="num">2</span><h3>Faire pointer le pack vers votre Artifactory</h3><span class="where">Hôte Linux, même terminal</span></div>
+      <p>Le pack publié indique au proxy cloud de récupérer l'image de l'adaptateur sur <code>ghcr.io</code>. <code>repack.py</code> est sorti de l'image du pack en même temps que le pack. Il remplace cette adresse par celle de votre dépôt et laisse le digest de l'image tel quel. Rien n'est téléchargé depuis Internet.</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="cp pak/NSXFederation_1.14.3.pak NSXFederation_1.14.3_site.pak
+python3 pak/repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
+sha256sum NSXFederation_1.14.3_site.pak"></pre></div>
+      <div class="expect"><b>Résultat attendu :</b> <code data-t="REGISTRY=[[ART]]"></code>, <code data-t="REPOSITORY=/[[APPROVED]]/nsxfederation"></code> et <code>DIGEST=sha256:3b8bebb2…c31cbb</code>, le digest de l'adaptateur du haut de cette page.</div>
+      <p>Enregistrez le SHA-256 affiché par la dernière ligne, avec la demande de changement. Rapatriez ensuite le fichier sur le poste dont le navigateur l'enverra :</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="scp [[LINUX]]:NSXFederation_1.14.3_site.pak ."></pre></div>
+      <label class="done"><input type="checkbox" id="d-s2" data-step="s2">Le pack _site désigne mon Artifactory et son SHA-256 est enregistré</label>
+    </section>
+
+    <section class="card" id="s3">
+      <div class="head"><span class="num">3</span><h3>Permettre à chaque proxy cloud de récupérer l'image</h3><span class="where">Chaque proxy cloud, en root</span></div>
+      <p>À faire sur chaque proxy cloud du groupe de collecteurs, pas seulement sur celui qui exécute le compte aujourd'hui : VCF Operations peut démarrer l'adaptateur sur n'importe quel membre. Depuis votre poste, envoyez le fichier de l'autorité si Artifactory utilise une autorité interne, et ouvrez un terminal en root. SSH doit être activé sur le proxy cloud.</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="scp [[CA]] root@[[PROXY]]:
+ssh root@[[PROXY]]"></pre></div>
+      <p>Ensuite, sur le proxy cloud :</p>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="A=[[ART]]
+mkdir -p /etc/docker/certs.d/$A
+cp [[CA]] /etc/docker/certs.d/$A/ca.crt
+D=sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb
+docker pull $A/[[APPROVED]]/nsxfederation@$D"></pre></div>
+      <div class="expect"><b>Résultat attendu :</b> <code>Status: Downloaded newer image</code>.</div>
+      <ul>
+        <li>Le nom du dossier sous <code>certs.d</code> doit être exactement l'hôte Artifactory, port compris. Passez les lignes <code>mkdir</code> et <code>cp</code> si Artifactory a un certificat reconnu publiquement.</li>
+        <li>La récupération se fait sans identifiant : <code>anonymous</code> a donc besoin de Read sur <code data-t="[[APPROVED]]"></code> (étape A1). Si votre site interdit l'accès anonyme, lancez <code data-t="docker login [[ART]]"></code> avant la récupération et <code data-t="docker logout [[ART]]"></code> après ; le compte démarre alors à partir de la copie présente sur le proxy cloud.</li>
+        <li>Une mise à niveau ou un redéploiement du proxy cloud supprime le dossier du certificat et l'image. Refaites cette étape après l'un ou l'autre, et à chaque nouvelle version.</li>
+      </ul>
+      <label class="done"><input type="checkbox" id="d-s3" data-step="s3">Chaque proxy cloud du groupe a récupéré l'image</label>
+    </section>
+
+    <section class="card" id="s4">
+      <div class="head"><span class="num">4</span><h3>Installer le pack</h3><span class="where">Poste admin, navigateur</span></div>
+      <p>VCF Operations n'accepte que les packs signés par Broadcom, sauf si l'option des packs non signés est activée. Activez-la seulement pour l'installation.</p>
+      <ol class="do">
+        <li>Ouvrez la console d'administration, <code data-t="https://[[OPS]]/admin"></code>. Sous Administrator Settings, Security Settings, activez « Allow unsigned PAK installation ».</li>
+        <li>Comparez le fichier présent sur votre poste au SHA-256 enregistré à l'étape 2 :
+          <div class="cmd" style="margin-top:8px"><button type="button">Copier</button><pre data-t="certutil -hashfile NSXFederation_1.14.3_site.pak SHA256      # Windows
+sha256sum NSXFederation_1.14.3_site.pak                       # Linux ou macOS"></pre></div></li>
+        <li>Ouvrez l'interface du produit, <code data-t="https://[[OPS]]/ui"></code>. Sous Administration, Integrations, Repository, ajoutez un pack et choisissez <code>NSXFederation_1.14.3_site.pak</code>. Cochez « install even if already installed » et « Ignore the PAK file signature checking ».</li>
+        <li>Envoyez le fichier, acceptez l'avertissement sur le fichier non signé et attendez la fin de l'installation.</li>
+        <li>Revenez à la console d'administration et désactivez « Allow unsigned PAK installation ». La console refuse le changement tant que l'installation est en cours : réessayez une fois qu'elle est terminée.</li>
+      </ol>
+      <label class="done"><input type="checkbox" id="d-s4" data-step="s4">Le pack est installé et l'option des packs non signés est de nouveau désactivée</label>
+    </section>
+
+    <section class="card" id="s5">
+      <div class="head"><span class="num">5</span><h3>Créer le compte</h3><span class="where">Poste admin, interface du produit</span></div>
+      <ol class="do">
+        <li>Sous Administration, Integrations, Accounts, ajoutez un compte de type NSX Federation.</li>
+        <li>Saisissez l'adresse de cluster du Global Manager actif et celle du Standby Global Manager, séparées par une virgule.</li>
+        <li>Saisissez l'identifiant NSX en lecture seule, qui doit être valable sur les Global Managers et les Local Managers. Choisissez comme collecteur le proxy cloud ou le groupe de collecteurs de l'étape 3.</li>
+        <li>Validez la connexion, acceptez les certificats des Global Managers et enregistrez. Avec la confiance de certificat par défaut, le compte ne collecte rien tant que les certificats ne sont pas acceptés.</li>
+      </ol>
+      <label class="done"><input type="checkbox" id="d-s5" data-step="s5">Le compte est enregistré</label>
+    </section>
+
+    <section class="card" id="s6">
+      <div class="head"><span class="num">6</span><h3>Vérifier la collecte</h3><span class="where">Poste admin, interface du produit</span></div>
+      <p>Le compte passe à « Collecting ». Les objets apparaissent d'abord, puis les métriques au bout d'une dizaine de minutes. Les tableaux de bord NSX Federation affichent alors des données.</p>
+      <label class="done"><input type="checkbox" id="d-s6" data-step="s6">Le compte collecte et les tableaux de bord affichent des données</label>
+    </section>
+
+    <h2 class="part">Après l'installation</h2>
+
+    <section class="card" id="trouble">
+      <div class="head"><h3>En cas d'échec</h3></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Ce que vous voyez</th><th>Cause</th><th>Que faire</th></tr></thead>
+          <tbody>
+            <tr><td>Le compte reste en échec avec un message vide, ou <code>Failed to download image</code> dans <code>collector.log</code></td><td>Le proxy cloud n'a pas pu récupérer l'image de l'adaptateur</td><td>Relancez la récupération de l'étape 3 sur ce proxy cloud et lisez son erreur</td></tr>
+            <tr><td><code>x509: certificate signed by unknown authority</code> à la récupération</td><td>Le proxy cloud ne fait pas confiance au certificat d'Artifactory</td><td>Vérifiez le nom du dossier et <code>ca.crt</code> sous <code>/etc/docker/certs.d</code> (étape 3)</td></tr>
+            <tr><td><code>unauthorized</code> ou <code>denied</code> à la récupération</td><td><code>anonymous</code> n'a pas Read sur le dépôt des images approuvées</td><td>Ajoutez la permission (étape A1), ou récupérez l'image une fois avec un identifiant (étape 3)</td></tr>
+            <tr><td>« Connection timed out » au test de connexion</td><td>C'est le pack d'origine qui a été installé ; il désigne <code>ghcr.io</code></td><td>Installez le fichier <code>_site</code> de l'étape 2</td></tr>
+            <tr><td>Le compte échoue sur un seul membre d'un groupe de collecteurs</td><td>Ce membre n'a pas le fichier de l'autorité ou l'image</td><td>Faites l'étape 3 sur ce membre</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="upgrade">
+      <div class="head"><h3>Mise à niveau et retour arrière</h3></div>
+      <p>Pour une nouvelle version, refaites les étapes A2 et 1 à 4 avec le nouveau numéro de version et ses digests, puis arrêtez et redémarrez le compte. Pour revenir en arrière, installez de la même façon le fichier <code>_site</code> précédent. Conservez les images précédentes dans <code data-t="[[APPROVED]]"></code> jusqu'à ce que la nouvelle version fonctionne.</p>
+      <p class="note">Les mêmes étapes que <a href="INSTALL-QUICK.fr.md">INSTALL-QUICK.fr.md</a> et <a href="INSTALL-ENTERPRISE.fr.md">INSTALL-ENTERPRISE.fr.md</a>, qui donnent les raisons et les variantes. Les deux digests sont ceux des notes de la version 1.14.4.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var KEY_V = "fedmp-install-values", KEY_D = "fedmp-install-1144-done";
+  var inputs = Array.prototype.slice.call(document.querySelectorAll(".values input"));
+  var defaults = {};
+  inputs.forEach(function (i) { defaults[i.dataset.key] = i.value; });
+  function load(key) { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; } }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* private mode: nothing kept */ } }
+
+  var saved = load(KEY_V);
+  inputs.forEach(function (i) { if (typeof saved[i.dataset.key] === "string" && saved[i.dataset.key]) i.value = saved[i.dataset.key]; });
+  function values() { var v = {}; inputs.forEach(function (i) { v[i.dataset.key] = i.value.trim() || defaults[i.dataset.key]; }); return v; }
+
+  // every element with data-t holds a template; [[KEY]] becomes the typed value, shown in the accent colour
+  var nodes = Array.prototype.slice.call(document.querySelectorAll("[data-t]"));
+  function render() {
+    var v = values();
+    nodes.forEach(function (n) {
+      n.textContent = "";
+      n.dataset.t.split("\n").forEach(function (line, li, all) {
+        var hash = line.indexOf("  # "), code = hash < 0 ? line : line.slice(0, hash), comment = hash < 0 ? "" : line.slice(hash);
+        code.split(/(\[\[[A-Z_]+\]\])/).forEach(function (part) {
+          var m = /^\[\[([A-Z_]+)\]\]$/.exec(part);
+          if (m && v[m[1]] !== undefined) { var s = document.createElement("span"); s.className = "v"; s.textContent = v[m[1]]; n.appendChild(s); }
+          else if (part) n.appendChild(document.createTextNode(part));
+        });
+        if (comment) { var c = document.createElement("span"); c.className = "c"; c.textContent = comment; n.appendChild(c); }
+        if (li < all.length - 1) n.appendChild(document.createTextNode("\n"));
+      });
+    });
+  }
+  inputs.forEach(function (i) { i.addEventListener("input", function () { save(KEY_V, values()); render(); }); });
+  document.getElementById("reset").addEventListener("click", function () {
+    inputs.forEach(function (i) { i.value = defaults[i.dataset.key]; });
+    save(KEY_V, values()); render();
+  });
+  render();
+
+  // copy buttons
+  document.querySelectorAll(".cmd button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var pre = b.parentNode.querySelector("pre"), text = pre.textContent;
+      function fallback() { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Sélectionné : Ctrl+C"; }
+      try { navigator.clipboard.writeText(text).then(function () { b.textContent = "Copié"; }, fallback); } catch (e) { fallback(); }
+      setTimeout(function () { b.textContent = "Copier"; }, 2500);
+    });
+  });
+
+  // done checkboxes, kept in this browser
+  var done = load(KEY_D), boxes = Array.prototype.slice.call(document.querySelectorAll("label.done input"));
+  function paint() {
+    var n = 0;
+    boxes.forEach(function (c) {
+      var link = document.querySelector('nav.steps a[data-step="' + c.dataset.step + '"]');
+      if (link) link.classList.toggle("done", c.checked);
+      if (c.checked) n++;
+    });
+    document.getElementById("count").textContent = n;
+    document.getElementById("bar").style.width = (100 * n / boxes.length) + "%";
+  }
+  boxes.forEach(function (c) {
+    c.checked = !!done[c.dataset.step];
+    c.addEventListener("change", function () { done[c.dataset.step] = c.checked; save(KEY_D, done); paint(); });
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -80,7 +80,9 @@ a release does not change the content of the pack.
    signature against its own identity, the way [INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md#optional-check-the-signatures) does.
 5. Releases up to `v1.14.1` only: add the key signatures (below). From `v1.14.2`, skip this step.
 6. Publish: `gh release edit v<release> --draft=false --latest`.
-7. Update the release numbers in Option A of `docs/INSTALL.md` and `docs/INSTALL.fr.md`, and commit.
+7. Update the release numbers in Option A of `docs/INSTALL.md` and `docs/INSTALL.fr.md`, and the release, the
+   pack file name and the two digests in `docs/INSTALL-RUNBOOK.html` and `docs/INSTALL-RUNBOOK.fr.html` (from the
+   release notes; `tests/test_runbook.py` checks both pages against each other and against INSTALL-QUICK), and commit.
 
 On a pull request that changes `pack/`, `tooling/`, `pak-image/`, the build action or the workflow, the job `build`
 runs the same build against a throwaway registry, with a read-only token. It publishes nothing and signs nothing; it
@@ -270,7 +272,8 @@ Then:
 
 - [ ] Download the assets from the published release and run step 7 on them once more.
 - [ ] Update the version strings in Option A of `docs/INSTALL.md` and `docs/INSTALL.fr.md` (release tag, file
-      names) and commit.
+      names), and in `docs/INSTALL-RUNBOOK.html` and its French version (release, file name, the two digests),
+      and commit.
 - [ ] Remove the build checkout: `git worktree remove ~/fedmp-release`.
 
 ## If the private key is lost or exposed
