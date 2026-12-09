@@ -122,9 +122,10 @@ hôte de construction, ni Docker, ni registre à soi. Quand le proxy cloud n'a p
 images doivent venir d'un registre interne, ajouter la
 [variante](#variante--copier-limage-dans-un-registre-interne) décrite à la fin de cette section.
 
-À ce jour, le téléchargement et la vérification de la somme de contrôle ont été testés sur la version v1.13.7
-publiée ; les commandes désignent maintenant v1.14.3. La récupération de l'image depuis `ghcr.io` par le proxy
-cloud n'est pas encore testée dans le lab, qui utilise l'option B.
+Le téléchargement et la vérification de la somme de contrôle ont été testés sur la version v1.14.4 publiée, le
+9 décembre 2026. La version 1.14.4 a la version de pack 1.14.3 : son fichier est `NSXFederation_1.14.3.pak`. La
+récupération de l'image depuis `ghcr.io` par le proxy cloud n'est pas encore testée dans le lab, qui utilise
+l'option B.
 
 Ce mode utilise les flux réseau du schéma ci-dessous. Les traits pleins partent du poste d'administration ; les
 traits pointillés sont ceux du proxy cloud.
@@ -150,8 +151,8 @@ ou avec les commandes ci-dessous. La dernière commande calcule le SHA-256 du fi
 téléchargement est abîmé ou incomplet ; le refaire.
 
 ```bash
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.3/NSXFederation_1.14.3.pak
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.3/NSXFederation_1.14.3.pak.sha256
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.4/NSXFederation_1.14.3.pak
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.4/NSXFederation_1.14.3.pak.sha256
 sha256sum -c NSXFederation_1.14.3.pak.sha256
 ```
 
@@ -249,7 +250,7 @@ Ensuite, dans le dossier qui contient le pack téléchargé :
    DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
    skopeo copy --all --preserve-digests --dest-creds "$HARBOR_USER:$HARBOR_PW" \
      docker://ghcr.io/sorinplaton/nsxfederation@$DIGEST \
-     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.14.3
+     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.14.4
    ```
 
    Sans skopeo sur l'hôte, Docker peut l'exécuter depuis son image : définir la fonction ci-dessous dans le même
@@ -883,8 +884,8 @@ qui a téléchargé le pack, pas sur le proxy cloud. Là où elles sont utilisé
 de nouveau à chaque nouvelle version.
 
 Les commandes de cette section ont été testées sur la version v1.13.7 publiée (par clé, sans clé, provenance et
-SBOM). Elles désignent maintenant v1.14.3, dont le workflow de publication a fait les vérifications sans clé et
-de provenance avant de la publier.
+SBOM). Elles désignent maintenant v1.14.4, dont le workflow de publication a fait les vérifications sans clé et
+de provenance avant de créer la version.
 
 À partir de la version `v1.13.3`, le workflow de publication sur GitHub signe le pack et les images sans clé
 (« keyless ») : la signature porte un certificat qui nomme le workflow et le tag qui les ont construits, et la
@@ -972,7 +973,7 @@ ce dépôt, ce workflow et ce tag, avec GitHub Actions pour émetteur. Les notes
 mêmes valeurs. Le bundle du pack est le fichier `.sigstore.json` de la version.
 
 ```bash
-RELEASE=1.14.3
+RELEASE=1.14.4
 SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
 ISSUER=https://token.actions.githubusercontent.com
 curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v$RELEASE/NSXFederation_1.14.3.pak.sigstore.json
@@ -984,8 +985,8 @@ DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
 cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" ghcr.io/sorinplaton/nsxfederation@$DIGEST
 ```
 
-Dans les noms de fichiers, remplacer `1.14.3` par la version du pack de cette version publiée (`1.13.0` pour les
-versions 1.13.0 à 1.13.7). Résultat
+Les noms de fichiers portent la version du pack, 1.14.3 pour la version 1.14.4. Pour une autre version publiée,
+la remplacer par la version de pack de celle-ci (`1.13.0` pour les versions 1.13.0 à 1.13.7). Résultat
 attendu : `Verified OK`, puis la liste des contrôles faits par cosign. Les commandes joignent les mêmes hôtes
 que la vérification par clé. Elles ont été testées sur `v1.13.3`, la première version signée sans clé, le
 2026-11-26.
@@ -1038,12 +1039,12 @@ sans l'un ni l'autre, il s'arrête. Il a besoin des services Sigstore (`tuf-repo
 `signatures: not checked` et ignore le `.sigstore.json`.
 
 ```bash
-FEDMP_VERIFY=1 FEDMP_RELEASE=1.14.3 install/install_unsigned.sh "$PAK"
+FEDMP_VERIFY=1 FEDMP_RELEASE=1.14.4 install/install_unsigned.sh "$PAK"
 ```
 
 Deux réglages ne s'appliquent qu'avec `FEDMP_VERIFY=1` :
 
-- `FEDMP_RELEASE=<version>` (par exemple `FEDMP_RELEASE=1.14.3`) n'accepte que les signatures de l'exécution du
+- `FEDMP_RELEASE=<version>` (par exemple `FEDMP_RELEASE=1.14.4`) n'accepte que les signatures de l'exécution du
   workflow pour ce tag : une version signée plus ancienne est refusée.
 - `FEDMP_IMAGE_REPO` indique où lire la signature de l'image, par défaut `ghcr.io/sorinplaton/nsxfederation`.
   Le digest est le même sur Docker Hub et dans un registre qui copie l'image : n'importe lequel peut être
