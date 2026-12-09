@@ -2,12 +2,13 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## 1.14.4 (not released yet)
+## 1.14.4 (2026-12-09)
 
-Release 1.14.4, pack version 1.14.3. The content of the pack does not change: adapter code, object model, alert
-definitions and the base of the adapter image are those of 1.14.3. The pack image changes. The workflow builds the
-pack again, as for every release: its SHA-256 and the adapter digest it names are those of the 1.14.4 release
-notes.
+Release 1.14.4, pack version 1.14.3. It is the first published release of that pack version: 1.14.2 and 1.14.3 were
+built but not published, so an upgrade from 1.14.1 also brings the changes listed under them below. Against 1.14.3,
+the content of the pack does not change: adapter code, object model, alert definitions and the base of the adapter
+image are those of 1.14.3. The pack image changes. The workflow builds the pack again, as for every release: its
+SHA-256 and the adapter digest it names are those of the 1.14.4 release notes.
 
 - Pack image (`nsxfederation-pak`): it now carries `repack.py` next to the pack, and `SHA256SUMS` lists both
   files. An install from an internal registry (INSTALL-QUICK, INSTALL-ENTERPRISE) no longer downloads `repack.py`
@@ -19,17 +20,21 @@ notes.
 - Install guides (EN, FR): step 2 of INSTALL-QUICK and step 7 of INSTALL-ENTERPRISE run `pak/repack.py`, and say
   where to get the script for an older release. The network table of INSTALL-ENTERPRISE names `github.com` only
   for the optional install scripts of steps 8 and 9. Both guides name release 1.14.4.
+- After the publication: README, `docs/INSTALL.md` (EN, FR) and the upgrade section of `docs/OPERATIONS.md`, now
+  "Upgrade from 1.14.1 to 1.14.4", name release 1.14.4. The Option A download and its checksum check were run
+  against the published release.
 - `install/verify_pak.sh` is unchanged: in a `SHA256SUMS` with several lines it reads the line of the pack (test
   added).
 
-## 1.14.3 (not released yet)
+## 1.14.3 (2026-12-08, not published)
 
+Tagged and built, then replaced by 1.14.4 before publication: the tag stays, and its draft release was deleted.
 Pack version 1.14.3. The adapter code, the object model and the alert, symptom and recommendation definitions are
 those of 1.14.2, so an upgrade keeps every object and its history. The adapter image changes its base only; the
 install scripts and the install guides change more.
 
 Release 1.14.2 was tagged and built but not published: the Wolfi base of its adapter image carries OpenSSL 4.0.3-r8
-(below). 1.14.3 replaces it; the 1.14.2 tag and draft stay as they are, and nothing is published under 1.14.2.
+(below). 1.14.3 replaces it; the 1.14.2 tag stays, its draft release was deleted, and nothing is published under 1.14.2.
 
 - Adapter image: the Wolfi base moves to `sha256:cc7d4006ee76…`, which carries OpenSSL 4.0.4-r0. The previous base
   had 4.0.3-r8, with two HIGH denial-of-service issues in QUIC handling (CVE-2026-107494, CVE-2026-124709) that
@@ -68,7 +73,7 @@ Release 1.14.2 was tagged and built but not published: the Wolfi base of its ada
   credential to its report, reads every page of open alerts and names the problems it finds.
   `install/cluster_ca.py` runs against a fake ssh, docker and Suite API.
 
-## 1.14.2 (2026-11-30)
+## 1.14.2 (2026-11-30, not published)
 
 Pack version 1.14.2. The adapter code, the object model and the alert, symptom and recommendation definitions are
 those of 1.14.1, so an upgrade keeps every object and its history. The adapter image changes in one place.

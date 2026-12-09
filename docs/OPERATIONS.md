@@ -470,13 +470,14 @@ python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak       
 python3 install/cleanup_content.py pack/build/NSXFederation_<version>.pak --delete   # delete the orphans
 ```
 
-### Upgrade from 1.14.1 or 1.14.2 to 1.14.3
+### Upgrade from 1.14.1 to 1.14.4
 
 Object keys, metric names and the alert, symptom and recommendation definitions are those of 1.14.2, so every object
 keeps its history and `cleanup_content.py` deletes nothing. The adapter image changes its base (OpenSSL 4.0.4).
-Release 1.14.2 was not published; a site that installed its draft upgrades the same way. What to check:
+Release 1.14.4 carries pack version 1.14.3. Releases 1.14.2 and 1.14.3 were built but not published; a site that
+installed one of those builds upgrades the same way. What to check:
 
-- **The install scripts of 1.14.3.** Take `install/` from the tag `v1.14.3`: the pack check of the older scripts
+- **The install scripts of 1.14.4.** Take `install/` from the tag `v1.14.4`: the pack check of the older scripts
   refuses a rewritten pack that has no `FEDMP_PAK_SHA256`. With the new scripts:
   - `FEDMP_VERIFY=auto` now means the signature check on, which needs cosign or Docker and access to Sigstore. A
     shell profile or a runbook that sets `auto` (the old default) should drop it, or set `0`.
@@ -494,12 +495,13 @@ Release 1.14.2 was not published; a site that installed its draft upgrades the s
 
   The CA file stays from the previous release; only the image is new. A member that answers `FAILED` cannot start
   the adapter after the upgrade ([INSTALL-ENTERPRISE.md, Collector groups](INSTALL-ENTERPRISE.md#collector-groups)).
-- **The upload.** The pack version goes from 1.14.2 (or 1.14.1) to 1.14.3, so VCF Operations takes it as an upgrade;
-  "Install the PAK file even if it is already installed" is not needed.
+- **The upload.** The pack version goes from 1.14.1 (or 1.14.2) to 1.14.3, so VCF Operations takes it as an upgrade;
+  "Install the PAK file even if it is already installed" is not needed. Over the unpublished 1.14.3 build the pack
+  version stays 1.14.3: tick that box.
 
 A rollback installs the previous `_site` pack as in
 [Roll back to the previous release](INSTALL-ENTERPRISE.md#roll-back-to-the-previous-release), with the
-`install/` scripts of 1.14.3: they install an older pack on its recorded checksum.
+`install/` scripts of 1.14.4: they install an older pack on its recorded checksum.
 
 ### Upgrade from 1.13.x to 1.14.x
 
