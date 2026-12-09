@@ -14,7 +14,7 @@ their own registry ([INSTALL-ENTERPRISE.md](INSTALL-ENTERPRISE.md)).
 | Item | Where | Made by |
 | --- | --- | --- |
 | Adapter image | `ghcr.io/sorinplaton/nsxfederation@sha256:<digest>` and `docker.io/sorinplaton/nsxfederation`, same digest, public | `mp-build` in the workflow, then `skopeo copy --all` to Docker Hub |
-| Pack image | `ghcr.io/sorinplaton/nsxfederation-pak:<release>` and `docker.io/sorinplaton/nsxfederation-pak:<release>`, same digest | `pak-image/Dockerfile` in the workflow: the `.pak` and `SHA256SUMS`, `FROM scratch` |
+| Pack image | `ghcr.io/sorinplaton/nsxfederation-pak:<release>` and `docker.io/sorinplaton/nsxfederation-pak:<release>`, same digest | `pak-image/Dockerfile` in the workflow: the `.pak`, `tools/repack.py` and `SHA256SUMS`, `FROM scratch` |
 | Image signatures | Next to each image (tag `sha256-<digest>.sig`), and the Sigstore transparency log | `cosign sign`, keyless, in the workflow |
 | `NSXFederation_<version>.pak` | GitHub release assets | `mp-build` |
 | `NSXFederation_<version>.pak.sha256` | GitHub release assets | `sha256sum` |

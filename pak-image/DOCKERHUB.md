@@ -20,6 +20,11 @@ docker cp pak:/pak/. ./ && docker rm pak
 sha256sum -c SHA256SUMS
 ```
 
+From release 1.14.4 the image also carries `repack.py`, listed in `SHA256SUMS` with the pack. The pack names the
+adapter image on `ghcr.io`; `python3 repack.py <pack> <registry> <repository>` points a copy of it at your own
+registry and leaves the image digest as it is. An install from an internal registry then needs nothing from
+GitHub.
+
 The pack needs its adapter image, `<namespace>/nsxfederation` (here and on `ghcr.io/sorinplaton/nsxfederation`,
 same digest). Both images are signed keyless with Sigstore by the release workflow. The install steps are in
 [INSTALL-ENTERPRISE.md](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/blob/main/docs/INSTALL-ENTERPRISE.md).

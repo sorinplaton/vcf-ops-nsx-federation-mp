@@ -16,6 +16,7 @@ on:
       - "pack/**"
       - "tooling/**"
       - "pak-image/**"
+      - "tools/repack.py"
       - ".github/actions/build-pack/**"
       - ".github/workflows/release.yml"
 

@@ -108,7 +108,7 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `docs/OPERATIONS.md` | Account settings, certificate trust, sizing, alert behaviour, groups, notifications, troubleshooting, upgrade |
 | `docs/BETA-LAB.md` | The lab test of 1.14.0 (as the beta 1.14.0-beta.1): checklist, findings, and the rollback to 1.13.x |
 | `docs/RELEASE.md` | Maintainer guide: the release workflow (tag, build, keyless signatures, ghcr.io and Docker Hub), the manual fallback, and what to do if the signing key is lost |
-| `pak-image/` | The image that carries the `.pak` on `ghcr.io` and Docker Hub, and its Docker Hub description |
+| `pak-image/` | The image that carries the `.pak` and `repack.py` on `ghcr.io` and Docker Hub, and its Docker Hub description |
 | `SECURITY.md`, `CHANGELOG.md` | How to report a vulnerability, what the pack can do, supply chain; the changes of each release |
 | `SUPPORT.md`, `CONTRIBUTING.md` | The support model and what was tested; how to report a bug and run the checks of CI |
 

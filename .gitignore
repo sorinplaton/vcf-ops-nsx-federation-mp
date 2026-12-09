@@ -8,3 +8,4 @@ pack/venv*/
 *.pak
 fedmp.env
 pak-image/SHA256SUMS
+pak-image/repack.py
