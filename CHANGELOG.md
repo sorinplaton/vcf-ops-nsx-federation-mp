@@ -23,6 +23,9 @@ SHA-256 and the adapter digest it names are those of the 1.14.4 release notes.
 - After the publication: README, `docs/INSTALL.md` (EN, FR) and the upgrade section of `docs/OPERATIONS.md`, now
   "Upgrade from 1.14.1 to 1.14.4", name release 1.14.4. The Option A download and its checksum check were run
   against the published release.
+- `SUPPORT.md` and README: the lab results of the 1.14.2 and 1.14.3 builds (install through an internal
+  Artifactory, a collector group of two cloud proxies and one failover, collection in degraded mode without an
+  active Global Manager), and what the lab has not tested.
 - `install/verify_pak.sh` is unchanged: in a `SHA256SUMS` with several lines it reads the line of the pack (test
   added).
 

@@ -214,6 +214,14 @@ most other alert definitions have never fired in the lab, because the lab has no
 test suite injects them one at a time and 85 of the 87 alert definitions fire
 ([docs/OPERATIONS.md](docs/OPERATIONS.md#tests)). Other versions of NSX or VCF Operations have not been tested.
 
+In December 2026 the 1.14.3 build, whose content release 1.14.4 carries, was installed through the lab Artifactory
+on a collector group of two cloud proxies (VCF Operations 9.1.2). After the shutdown of the member that ran the
+account, the other member collected 649 seconds later from the image it already held, and the account moved back
+when the first member returned. The active Global Manager was powered off during these runs (first both Global
+Managers, then only the active one), so they show the degraded mode, not a complete collection. Release 1.14.4
+itself has not been installed in the lab.
+[SUPPORT.md](SUPPORT.md#what-was-tested-with-what) lists what was tested and what was not.
+
 ## Support
 
 There is no SLA, and Broadcom support does not cover this pack. [SUPPORT.md](SUPPORT.md) says which releases get
