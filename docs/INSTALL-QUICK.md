@@ -22,10 +22,13 @@ Three words come back in every step.
   proxies pull images from it. It is the only system of the install that reaches the Internet, once per release.
 - **The pack** (`.pak`) is the file VCF Operations installs: dashboards, alert definitions, the object model, and
   the address of the adapter image. It does not contain the adapter. It reaches you inside the pack image,
-  `nsxfederation-pak`, which holds three files and is never run.
+  `nsxfederation-pak`, which holds three files and is never run. **Where it lands:** in VCF Operations, where
+  step 4 installs it.
 - **The adapter** is the program that reads NSX. It is a container image of its own, `nsxfederation`: the adapter
   code, Python and the Linux libraries it needs. It is not an operating system: it has no kernel and uses the one
-  of the cloud proxy that runs it.
+  of the cloud proxy that runs it. **Where it lands:** on each cloud proxy that runs the account. Step 3 pulls
+  the image into the Docker engine of the cloud proxy, and VCF Operations starts it there as a container when the
+  account starts (step 5).
 
 ## What you need
 

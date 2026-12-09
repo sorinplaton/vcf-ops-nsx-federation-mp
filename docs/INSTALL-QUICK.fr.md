@@ -23,10 +23,13 @@ Trois mots reviennent à chaque étape.
   version.
 - **Le pack** (`.pak`) est le fichier que VCF Operations installe : les tableaux de bord, les définitions d'alerte,
   le modèle d'objets et l'adresse de l'image de l'adaptateur. Il ne contient pas l'adaptateur. Il vous arrive dans
-  l'image du pack, `nsxfederation-pak`, qui contient trois fichiers et n'est jamais exécutée.
+  l'image du pack, `nsxfederation-pak`, qui contient trois fichiers et n'est jamais exécutée. **Où il arrive :**
+  dans VCF Operations, où l'étape 4 l'installe.
 - **L'adaptateur** est le programme qui lit NSX. C'est une image de conteneur à part, `nsxfederation` : le code de
   l'adaptateur, Python et les bibliothèques Linux dont il a besoin. Ce n'est pas un système d'exploitation : il n'a
-  pas de noyau et utilise celui du proxy cloud qui l'exécute.
+  pas de noyau et utilise celui du proxy cloud qui l'exécute. **Où il arrive :** sur chaque proxy cloud qui
+  exécute le compte. L'étape 3 place l'image dans le moteur Docker du proxy cloud, et VCF Operations l'y démarre
+  comme conteneur au démarrage du compte (étape 5).
 
 ## Ce qu'il vous faut
 
