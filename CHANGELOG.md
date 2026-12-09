@@ -32,6 +32,10 @@ SHA-256 and the adapter digest it names are those of the 1.14.4 release notes.
   the two digests of release 1.14.4, to update with every release (`docs/RELEASE.md`).
 - `install/verify_pak.sh` is unchanged: in a `SHA256SUMS` with several lines it reads the line of the pack (test
   added).
+- `docs/INSTALL-QUICK.md` (EN, FR): a new section "How the pieces fit" before the steps. It says what Artifactory,
+  the pack and the adapter are, with a diagram of what each image holds and where it goes, numbered by the steps
+  of the guide (`docs/img/quick-install-concept.svg`, drawn by `tools/gen_concept_diagram.py`). The two images
+  the guide expects are now the first item of "What you need", and the network diagram closes that section.
 
 ## 1.14.3 (2026-12-08, not published)
 

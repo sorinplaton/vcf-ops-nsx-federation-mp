@@ -102,7 +102,8 @@ read-only NSX account is enough; the built-in `audit` account was tested.
 | `docs/FEATURES.md`, `docs/FEATURES.fr.md` | Every object type, metric, property and alert of the pack, in English and in French (generated) |
 | `docs/INSTALL.md` | Install guide: checklist and the commands for each step, with the machine they run on ([French](docs/INSTALL.fr.md)) |
 | `tools/gen_diagrams.py` | Draws the diagrams of the install guides and of the release guide into `docs/img`, in English and French |
-| `tools/gen_quick_diagram.py` | Draws the diagram of `docs/INSTALL-QUICK.md` (`docs/img/quick-install-flows.svg` and its French version) |
+| `tools/gen_quick_diagram.py` | Draws the network diagram of `docs/INSTALL-QUICK.md` (`docs/img/quick-install-flows.svg` and its French version) |
+| `tools/gen_concept_diagram.py` | Draws the concept diagram of `docs/INSTALL-QUICK.md` (`docs/img/quick-install-concept.svg` and its French version) |
 | `docs/INSTALL-QUICK.md` | Quick install once the images are in the organisation's Artifactory: pack, cloud proxy, install, account ([French](docs/INSTALL-QUICK.fr.md)) |
 | `docs/INSTALL-RUNBOOK.html` | The install from JFrog Artifactory as one HTML page to open in a browser: it fills the names of the site into every command, with a done box per step, and loads nothing from the network ([French](docs/INSTALL-RUNBOOK.fr.html)) |
 | `docs/INSTALL-ENTERPRISE.md` | Enterprise install through JFrog Artifactory and Docker Hub: pull, scan, promote, install, with an optional signature check ([French](docs/INSTALL-ENTERPRISE.fr.md)) |

@@ -3,28 +3,46 @@
 The short version of the [enterprise install guide](INSTALL-ENTERPRISE.md), for the person who installs once the
 images are approved. Version française : [INSTALL-QUICK.fr.md](INSTALL-QUICK.fr.md).
 
-This guide assumes that the two images of the release you chose are in your approved repository, under the
-digests given in the notes of that [release](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases):
-
-- `artifactory.example.com/vcfops-approved/nsxfederation-pak`, which carries the pack file;
-- `artifactory.example.com/vcfops-approved/nsxfederation`, the adapter image the cloud proxy runs.
-
-Replace `artifactory.example.com` and `vcfops-approved` with your own names in every command.
-
 The same steps exist as a page that fills your names into every command, with the Artifactory set-up before
 them: [INSTALL-RUNBOOK.html](INSTALL-RUNBOOK.html). It is one HTML file: take it from a clone of the repository,
 or download it, and open it in a browser. It loads nothing from the network, and what you type stays in that
 browser.
 
-![The systems of the install and the network flows between them](img/quick-install-flows.svg)
+## How the pieces fit
+
+Three words come back in every step.
+
+- **Artifactory** is your internal store of container images. Nothing runs there: the Linux host and the cloud
+  proxies pull images from it.
+- **The pack** (`.pak`) is the file VCF Operations installs: dashboards, alert definitions, the object model, and
+  the address of the adapter image. It does not contain the adapter. It reaches you inside the pack image,
+  `nsxfederation-pak`, which holds three files and is never run.
+- **The adapter** is the program that reads NSX. It is a container image of its own, `nsxfederation`: the adapter
+  code, Python and the Linux libraries it needs. It is not an operating system: it has no kernel and uses the one
+  of the cloud proxy that runs it.
+
+The pack and the adapter take two different roads. The pack goes from Artifactory to the Linux host, where its
+address is rewritten, and then into VCF Operations. The adapter image goes from Artifactory straight to the cloud
+proxy. The numbers of the picture are the steps of this guide.
+
+![What each image holds and where it goes, numbered by the steps of this guide](img/quick-install-concept.svg)
 
 ## What you need
 
+- The two images of the release you chose, in your approved repository, under the digests given in the notes of
+  that [release](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases):
+  `artifactory.example.com/vcfops-approved/nsxfederation-pak`, which carries the pack file, and
+  `artifactory.example.com/vcfops-approved/nsxfederation`, the adapter image the cloud proxy runs. Replace
+  `artifactory.example.com` and `vcfops-approved` with your own names in every command.
 - A Linux host with Docker and `python3`, logged in to Artifactory. It needs no access to the Internet: the pack
   and the script that rewrites it both come out of the pack image.
 - Root access to each cloud proxy that will run the account.
 - The approved change for the unsigned-pack setting in VCF Operations.
 - A read-only NSX account that works on the Global Managers and the Local Managers.
+- The network flows of the picture below. Each arrow starts at the system that opens the connection. Its numbers
+  count the flows, and its legend names the steps that use each flow.
+
+![The systems of the install and the network flows between them](img/quick-install-flows.svg)
 
 ## 1. Take the pack out of its image
 
