@@ -10,6 +10,12 @@ ce que vous saisissez reste dans ce navigateur.
 
 ## Comment les pièces s'assemblent
 
+Le pack et l'adaptateur prennent deux chemins différents. Le pack va d'Artifactory à l'hôte Linux, où son
+adresse est réécrite, puis dans VCF Operations. L'image de l'adaptateur va d'Artifactory directement au proxy
+cloud. Les numéros du schéma sont les étapes de ce guide.
+
+![Ce que contient chaque image et où elle va, numéroté selon les étapes de ce guide](img/quick-install-concept.fr.svg)
+
 Trois mots reviennent à chaque étape.
 
 - **Artifactory** est votre dépôt interne d'images de conteneur. Rien ne s'y exécute : l'hôte Linux et les proxys
@@ -21,12 +27,6 @@ Trois mots reviennent à chaque étape.
 - **L'adaptateur** est le programme qui lit NSX. C'est une image de conteneur à part, `nsxfederation` : le code de
   l'adaptateur, Python et les bibliothèques Linux dont il a besoin. Ce n'est pas un système d'exploitation : il n'a
   pas de noyau et utilise celui du proxy cloud qui l'exécute.
-
-Le pack et l'adaptateur prennent deux chemins différents. Le pack va d'Artifactory à l'hôte Linux, où son
-adresse est réécrite, puis dans VCF Operations. L'image de l'adaptateur va d'Artifactory directement au proxy
-cloud. Les numéros du schéma sont les étapes de ce guide.
-
-![Ce que contient chaque image et où elle va, numéroté selon les étapes de ce guide](img/quick-install-concept.fr.svg)
 
 ## Ce qu'il vous faut
 
