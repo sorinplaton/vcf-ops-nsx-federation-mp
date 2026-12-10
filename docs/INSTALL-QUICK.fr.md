@@ -60,7 +60,7 @@ Trois mots reviennent à chaque étape.
 ```bash
 ART=artifactory.example.com
 APPROVED=vcfops-approved
-RELEASE=1.14.4                       # ou 1.13.6, la dernière sur Debian 12
+RELEASE=1.14.5                       # ou 1.13.6, la dernière sur Debian 12
 
 docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
 docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
@@ -68,8 +68,8 @@ rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
 (cd pak && sha256sum -c SHA256SUMS)
 ```
 
-Résultat attendu : `NSXFederation_1.14.3.pak: OK` et `repack.py: OK`. Le digest affiché par `docker pull` doit être
-le digest de l'image du pack indiqué dans les notes de version. La version 1.14.4 livre le pack de version 1.14.3.
+Résultat attendu : `NSXFederation_1.14.5.pak: OK` et `repack.py: OK`. Le digest affiché par `docker pull` doit être
+le digest de l'image du pack indiqué dans les notes de version. Le numéro de version et la version du pack sont les mêmes, 1.14.5.
 Avec `RELEASE=1.13.6`, le pack est `NSXFederation_1.13.0.pak` : utiliser ce nom dans les commandes ci-dessous.
 
 ## 2. Faire pointer le pack vers votre Artifactory
@@ -81,13 +81,13 @@ l'image du pack en même temps que le pack, remplace cette adresse par celle de 
 l'image tel quel.
 
 ```bash
-cp pak/NSXFederation_1.14.3.pak NSXFederation_1.14.3_site.pak
-python3 pak/repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
-sha256sum NSXFederation_1.14.3_site.pak      # à enregistrer avec le changement
+cp pak/NSXFederation_1.14.5.pak NSXFederation_1.14.5_site.pak
+python3 pak/repack.py NSXFederation_1.14.5_site.pak $ART $APPROVED/nsxfederation
+sha256sum NSXFederation_1.14.5_site.pak      # à enregistrer avec le changement
 ```
 
 Résultat attendu : `REGISTRY=artifactory.example.com`, `REPOSITORY=/vcfops-approved/nsxfederation`, et une ligne
-`DIGEST` égale au digest de l'image de l'adaptateur indiqué dans les notes de version. `NSXFederation_1.14.3_site.pak` est le
+`DIGEST` égale au digest de l'image de l'adaptateur indiqué dans les notes de version. `NSXFederation_1.14.5_site.pak` est le
 fichier à installer.
 
 L'image du pack contient `repack.py` à partir de la version 1.14.4. Pour une version antérieure, le télécharger une
@@ -125,7 +125,7 @@ cette étape après l'un ou l'autre.
 1. Ouvrez la console d'administration, `https://<vcf-operations>/admin`. Sous Administrator Settings, Security
    Settings, activez « Allow unsigned PAK installation ».
 2. Ouvrez l'interface du produit. Sous Administration, Integrations, Repository, ajoutez un pack.
-3. Lancez `sha256sum` sur `NSXFederation_1.14.3_site.pak` et comparez le résultat à la valeur enregistrée à
+3. Lancez `sha256sum` sur `NSXFederation_1.14.5_site.pak` et comparez le résultat à la valeur enregistrée à
    l'étape 2. Choisissez ensuite ce fichier. Cochez « install even if already installed » et « Ignore the PAK
    file signature checking ».
 4. Envoyez le fichier, acceptez l'avertissement sur le fichier non signé et attendez la fin de l'installation.

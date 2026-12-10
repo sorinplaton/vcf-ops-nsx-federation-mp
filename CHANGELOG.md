@@ -2,6 +2,22 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## 1.14.5 (2026-12-10)
+
+Release 1.14.5, pack version 1.14.5: the release number and the pack version are the same again. The content of
+the pack is that of 1.14.3 (adapter code, object model, alert, symptom and recommendation definitions); only the
+version in `pack/manifest.txt` changes. The workflow builds the pack and the adapter image again, as for every
+release: the SHA-256 of the pack and the adapter digest are those of the 1.14.5 release notes.
+
+- Pack version: `pack/manifest.txt` says 1.14.5, so the file is `NSXFederation_1.14.5.pak` and VCF Operations
+  shows 1.14.5. Over 1.14.3 (from release 1.14.4) VCF Operations takes it as an upgrade.
+- From this release the pack version is bumped with every release.
+- Install guides (EN, FR): INSTALL-QUICK and INSTALL-ENTERPRISE name release 1.14.5 and `NSXFederation_1.14.5.pak`,
+  and no longer explain a release that carries an older pack version, except for the releases before 1.14.5.
+  `install/fedmp.env.example` and the title of FEATURES (EN, FR) say 1.14.5.
+- After the publication: README, `docs/INSTALL.md` (EN, FR), `docs/OPERATIONS.md` and the install runbook (EN, FR),
+  which carries the digests of the release notes.
+
 ## 1.14.4 (2026-12-09)
 
 Release 1.14.4, pack version 1.14.3. It is the first published release of that pack version: 1.14.2 and 1.14.3 were

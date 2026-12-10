@@ -41,11 +41,9 @@ Three things are published for each release:
 
 The two images are the same bytes as on `ghcr.io/sorinplaton/`, with the same digests.
 
-The release number and the pack version are two different numbers. The release (the Git tag, `1.14.4`) changes with
-every publication; the pack version (in `pack/manifest.txt` and in the file name, `NSXFederation_1.14.3.pak`)
-changes only when the content of the pack changes: object model, alerts, dashboards, adapter code. Release 1.14.4
-has pack version 1.14.3: it adds `repack.py` to the pack image and does not change the content of the pack.
-Releases `1.13.1` to `1.13.7` changed the build, the signing and the documentation, so they
+From release 1.14.5 the release number (the Git tag) and the pack version (in `pack/manifest.txt` and in the file
+name) are the same: release 1.14.5 ships `NSXFederation_1.14.5.pak`. Older releases did not always follow that rule. Release 1.14.4 ships pack version
+1.14.3. Releases `1.13.1` to `1.13.7` changed the build, the signing and the documentation, so they
 all ship a pack that reports 1.13.0. The file is not the same in each of them: `1.13.5` rebuilt the adapter image
 with hashed dependencies, so its pack names a different adapter digest from the pack of `1.13.3`. Identify a pack by
 its SHA-256 and the adapter digest it names, as in the release notes, not by its file name.
@@ -258,7 +256,7 @@ The commands below use these settings. Set them in each new shell; the token is 
 ART=artifactory.example.com          # Artifactory host name, with :port if it is not 443
 HUB=dockerhub-remote                 # key of the Docker Hub remote repository
 APPROVED=vcfops-approved             # key of the local repository of step 1
-RELEASE=1.14.4                       # release to install: the GitHub release tag without the v
+RELEASE=1.14.5                       # release to install: the GitHub release tag without the v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # identity token of the promotion account
 ```
@@ -293,9 +291,8 @@ ls pak/ && (cd pak && sha256sum -c SHA256SUMS)
 ```
 
 Expected: `pak/NSXFederation_<version>.pak`, `pak/repack.py` and `pak/SHA256SUMS`, then
-`NSXFederation_<version>.pak: OK` and `repack.py: OK`. The pack version can differ from the release number: a
-release that does not change the content of the pack keeps the pack version of the previous one (release 1.14.4
-carries `NSXFederation_1.14.3.pak`).
+`NSXFederation_<version>.pak: OK` and `repack.py: OK`. From release 1.14.5 `<version>` is the release
+number. For an older release it can differ (release 1.14.4 carries `NSXFederation_1.14.3.pak`).
 
 On a machine with Docker that trusts Artifactory, the same file comes out with `docker pull`,
 `docker create --name pak <image>`, `docker cp pak:/pak/. ./` and `docker rm pak`.
@@ -759,7 +756,7 @@ signed.
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # only after the cosign copy above
-export FEDMP_RELEASE=<release, e.g. 1.14.4>                           # optional: refuses the signatures of other releases
+export FEDMP_RELEASE=<release, e.g. 1.14.5>                           # optional: refuses the signatures of other releases
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # must end without an error
 install/install_unsigned.sh NSXFederation_${V}_site.pak
 ```
