@@ -277,7 +277,8 @@ Steps 1 to 5 are for Option B. They prepare a build host, a registry and a pack 
 
 - [ ] VCF Operations 9.1.1 with at least one cloud proxy in state `UP`.
 - [ ] NSX 9.1 Federation. A read-only NSX account on every Global Manager and Local Manager; the built-in
-      `audit` account works. A separate credential for the Local Managers is optional.
+      `audit` account works. The managers need not share one password: the second Global Manager, the Local
+      Managers and chosen locations can each have their own ([OPERATIONS.md](OPERATIONS.md#credentials-per-manager)).
 - [ ] Network: cloud proxy to every NSX manager on TCP 443, cloud proxy to the registry on its port, build
       host to the registry.
 - [ ] Admin password of VCF Operations: the unsigned-pack switch is in the admin console.
@@ -733,7 +734,8 @@ Federation.
 
 - [ ] Global Manager addresses: `<gm1>,<gm2>`, the cluster address of the active and of the standby. Create
       one account per federation.
-- [ ] Credential: the read-only NSX account. Add the Local Manager credential only if it differs.
+- [ ] Credential: the read-only NSX account. Fill in the fields of the second Global Manager, of the Local
+      Managers or of a numbered Local Manager credential only for a manager whose user name or password differs.
 - [ ] Collector: with Option A, a cloud proxy that reaches `ghcr.io` and
       `pkg-containers.githubusercontent.com`; with the mirror variant, a cloud proxy that trusts the internal
       registry; with Option B, the cloud proxy that trusts the registry (step 4).

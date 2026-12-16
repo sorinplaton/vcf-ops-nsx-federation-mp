@@ -78,7 +78,9 @@ type, metric, property and alert, with the condition and the recommendation of e
   tree.
 - Optional links from edge nodes and edge clusters to the objects of the built-in NSX integration.
 
-The account takes one or two Global Manager addresses and one credential. The pack discovers the Local Managers
+The account takes one or two Global Manager addresses and one credential. That credential can hold another user
+name and password for the second Global Manager, for the Local Managers and for chosen locations
+([docs/OPERATIONS.md](docs/OPERATIONS.md#credentials-per-manager)). The pack discovers the Local Managers
 from the Global Manager and checks them against the certificate thumbprint the Global Manager holds for each.
 With certificate trust `ca`, a certificate signed by a trusted CA and valid for the address is trusted too. A
 read-only NSX account is enough; the built-in `audit` account was tested.

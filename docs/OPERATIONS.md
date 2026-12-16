@@ -5,7 +5,7 @@
 | Setting | Value |
 | --- | --- |
 | Global Manager addresses | The cluster address of every Global Manager cluster of one federation, active and standby. One account monitors one federation; a second federation needs a second account |
-| Credential | A read-only NSX account. The built-in `audit` account was tested. A separate account for the Local Managers is optional |
+| Credential | A read-only NSX account. The built-in `audit` account was tested. The second Global Manager, the Local Managers as a whole, and chosen locations can each have another user name and password, see "Credentials per manager" |
 | Certificate trust | `enforce` (default), `ca` or `report`, see below |
 | Trusted CA certificates (PEM) | Optional, for `ca`: the root or issuing CA certificates of the managers |
 | Federation name | Optional name of the federation object. Set it when VCF Operations monitors several federations |
@@ -20,6 +20,35 @@
 | Managers collected in parallel | 8 by default |
 | API request timeout (s) | 30 by default |
 | Adapter Memory Limit (MB) | 1024 by default: the memory VCF Operations allocates to the adapter container |
+
+## Credentials per manager
+
+One credential holds every account the adapter uses. Only the first user name and password are required. Every
+other field is optional: left empty, it takes the value of the fields it falls back to, so a site with one
+account everywhere fills in two fields.
+
+| Fields of the credential | Read with them | Left empty, they take |
+| --- | --- | --- |
+| User name, Password (Global Managers) | The first address of "Global Manager addresses" | Required |
+| User name, Password (second Global Manager address, if different) | The second address of "Global Manager addresses" | The Global Manager fields |
+| User name, Password (Local Managers, if different) | Every Local Manager that no numbered credential names | The Global Manager fields |
+| Local Manager credential 2, 3 and 4: locations, user name, password | The locations listed in "locations" | The Local Manager fields |
+
+- Locations are listed by name, separated by `;`, for example `paris;lyon`. The name is the name of the location
+  object in VCF Operations, the one "Local Manager address overrides" uses. It is matched exactly, capitals
+  included. A name that matches no location is ignored, so check the spelling when a location stays "not reached
+  by the collector". A location named in two credentials is read with the lower number.
+- With the shared Local Manager fields and the three numbered credentials, the Local Managers can have four
+  different accounts. A federation that needs more has to give the same account to some of them.
+- The second Global Manager credential follows the order of the addresses in the account, not the active role:
+  each Global Manager keeps its credential after a switchover.
+- The password expiry of each manager is read for the user name used on that manager.
+- A refused account reads `the account is refused (HTTP 403)` in the property "Collector error" of the location
+  and, for a Global Manager, in "Global Managers not collected" on the federation. NSX locks an account after
+  repeated wrong passwords (by default five failed attempts lock it for 15 minutes): correct the credential,
+  then wait for the lock to end before the next cycle can succeed.
+- The fields were added in pack version 1.15.0. A credential made with an older pack stays valid after the
+  upgrade: its new fields are empty.
 
 ## Certificate trust
 
