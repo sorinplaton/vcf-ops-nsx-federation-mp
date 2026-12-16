@@ -2,6 +2,27 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
+## 1.15.0 (not published)
+
+Pack version 1.15.0. The managers of a federation no longer have to share one password.
+
+- Credential: new optional fields. "User name" and "Password (second Global Manager address, if different)" are
+  used on the second address of "Global Manager addresses". "Local Manager credential 2", "3" and "4" each take a
+  list of locations (`name;name`), a user name and a password, used on the Local Managers of those locations.
+  With the shared Local Manager fields, the Local Managers can have four different accounts. A field left empty
+  takes the value of the fields it falls back to, and a location that no numbered credential names is read as
+  before.
+- Connection test: each Global Manager address is tested with its own credential.
+- Password expiry: read on each manager for the user name used on that manager. Up to 1.14.3 it was read for the
+  Global Manager user name on Global Managers and the shared Local Manager user name on locations.
+- Upgrade: a credential made with an older pack has the new fields empty and collects as before. This is covered
+  by a test of the suite, and not yet by an upgrade in the lab.
+- `docs/OPERATIONS.md`: new section "Credentials per manager". README, `docs/INSTALL.md` (EN, FR) and the install
+  runbook (EN, FR) name the new fields, and `docs/FEATURES.md` (EN, FR) has one line on them.
+  `tools/localrun.py` takes them as `GM2_*` and `LM2_*` to `LM4_*`.
+- Tests: `tests/test_credentials.py`. The fake NSX of the suite now refuses a manager's calls with HTTP 403 unless
+  the adapter presents the account that manager accepts.
+
 ## 1.14.4 (2026-12-09)
 
 Release 1.14.4, pack version 1.14.3. It is the first published release of that pack version: 1.14.2 and 1.14.3 were

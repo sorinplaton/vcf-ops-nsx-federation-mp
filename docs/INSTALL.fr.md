@@ -290,7 +290,9 @@ construit à partir des sources.
 
 - [ ] VCF Operations 9.1.1 avec au moins un proxy cloud à l'état `UP`.
 - [ ] NSX 9.1 Federation. Un compte NSX en lecture seule sur chaque Global Manager et chaque Local Manager ;
-      le compte intégré `audit` convient. Un identifiant distinct pour les Local Managers est facultatif.
+      le compte intégré `audit` convient. Les managers n'ont pas à partager le même mot de passe : le second
+      Global Manager, les Local Managers et des emplacements choisis peuvent avoir chacun le leur
+      ([OPERATIONS.md](OPERATIONS.md#credentials-per-manager)).
 - [ ] Réseau : du proxy cloud vers chaque manager NSX en TCP 443, du proxy cloud vers le registre sur son port,
       de l'hôte de construction vers le registre.
 - [ ] Mot de passe admin de VCF Operations : l'option des packs non signés se trouve dans la console
@@ -770,8 +772,9 @@ compte de type NSX Federation.
 
 - [ ] Adresses des Global Managers : `<gm1>,<gm2>`, l'adresse de cluster de l'actif et celle du standby. Créer
       un compte par fédération.
-- [ ] Identifiant : le compte NSX en lecture seule. N'ajouter l'identifiant des Local Managers que s'il est
-      différent.
+- [ ] Identifiant : le compte NSX en lecture seule. Ne remplir les champs du second Global Manager, des Local
+      Managers ou d'un identifiant numéroté de Local Manager que pour un manager dont le nom d'utilisateur ou le
+      mot de passe diffère.
 - [ ] Collecteur : avec l'option A, un proxy cloud qui joint `ghcr.io` et
       `pkg-containers.githubusercontent.com` ; avec la variante avec registre interne, un proxy cloud qui fait
       confiance au registre interne ; avec l'option B, le proxy cloud qui fait confiance au registre (étape 4).

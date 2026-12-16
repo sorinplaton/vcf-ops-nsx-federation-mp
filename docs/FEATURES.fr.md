@@ -1,4 +1,4 @@
-# Fonctionnalités et alertes du pack NSX Federation, version 1.14.3
+# Fonctionnalités et alertes du pack NSX Federation, version 1.15.0
 
 Généré par `tools/gen_features.py` à partir du modèle d'objets et des tables d'alertes du pack. Ne pas modifier à la main. Version anglaise : [FEATURES.md](FEATURES.md).
 
@@ -15,6 +15,7 @@ Les noms des métriques, des propriétés, des alertes et des symptômes, ainsi 
 
 - Trouve le Global Manager actif à chaque cycle et suit un basculement quand le compte liste les deux Global Managers.
 - Découvre les Local Managers depuis le Global Manager et compare chaque certificat à l'empreinte que détient le Global Manager, ou (avec Certificate trust réglé sur ca) à une autorité de certification de confiance et à l'adresse ; chaque connexion est liée au certificat vérifié.
+- Lit le second Global Manager, les Local Managers et des emplacements choisis avec leur propre nom d'utilisateur et leur propre mot de passe quand ils diffèrent, depuis des champs facultatifs du même identifiant.
 - Identifie les edge nodes et les tunnels RTEP par l'ID NSX du transport node, et les canaux de synchronisation par l'ID de site : un renommage garde l'objet et son historique.
 - Continue de collecter les Local Managers quand aucun Global Manager ne répond, à partir de la liste des emplacements des cycles précédents (cache de l'adaptateur, puis VCF Operations).
 - Signale un appel NSX en échec comme une donnée inconnue : rien n'est envoyé pour les valeurs concernées, et l'appel est listé sur l'objet fédération.

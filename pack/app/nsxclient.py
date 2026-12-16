@@ -170,6 +170,7 @@ class NsxClient:
         self.chain_error = ""
         self.fingerprint: Optional[str] = None
         self._lock = threading.Lock()
+        self.username = username  # the account of this manager: its password expiry is read under this name
         self._session = requests.Session()
         self._session.auth = (username, password)
         self._session.verify = False  # trust is decided by check_trust(), by fingerprint

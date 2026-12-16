@@ -307,7 +307,7 @@ sha256sum NSXFederation_1.14.3_site.pak                       # Linux or macOS">
       <ol class="do">
         <li>Under Administration, Integrations, Accounts, add an account of type NSX Federation.</li>
         <li>Enter the cluster address of the active Global Manager and of the standby, separated by a comma.</li>
-        <li>Enter the read-only NSX credential, which must work on the Global Managers and the Local Managers. Select the cloud proxy or the collector group of step 3 as the collector.</li>
+        <li>Enter the read-only NSX credential. Its first user name and password are used on every manager; a Global Manager or a location with another password has its own optional fields in the same credential. Select the cloud proxy or the collector group of step 3 as the collector.</li>
         <li>Validate the connection, accept the Global Manager certificates, and save. With the default certificate trust, the account collects nothing until the certificates are accepted.</li>
       </ol>
       <label class="done"><input type="checkbox" id="d-s5" data-step="s5">The account is saved</label>

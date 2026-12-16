@@ -29,6 +29,7 @@ FLOWS = "/global-manager/api/v1/observability/flow-details"
 LEP = "/policy/api/v1/infra/sites/default/enforcement-points/default"
 RTEP_API_TTL = 30 * 60  # seconds: how long a Local Manager without the Policy RTEP API is asked only the Manager API
 INVENTORY_TTL = 30 * 60  # seconds: inventory tier
+LM_CREDENTIALS = (2, 3, 4)  # numbers of the credentials a location can be given, beside the shared one
 GM_RESERVED_CALLS = 20  # calls of the budget kept for the health of the Global Manager itself
 # seconds after the start of a cycle from which no further NSX call is sent: a manager that answers, but slowly,
 # cannot hold a cycle past the 5-minute collection interval. What was read is kept and the cycle is reported as
@@ -503,8 +504,17 @@ def get_adapter_definition() -> AdapterDefinition:
         cred = d.define_credential_type("nsx_credential", "NSX read-only account")
         cred.define_string_parameter("username", "User name (Global Managers)")
         cred.define_password_parameter("password", "Password (Global Managers)")
+        # Every field below is optional, so a credential of an older pack (the first two fields, or those and
+        # the Local Manager ones) stays complete after an upgrade. docs/OPERATIONS.md, "Credentials per manager",
+        # says what an empty field falls back to.
+        cred.define_string_parameter("gm2_username", "User name (second Global Manager address, if different)", required=False)
+        cred.define_password_parameter("gm2_password", "Password (second Global Manager address, if different)", required=False)
         cred.define_string_parameter("lm_username", "User name (Local Managers, if different)", required=False)
         cred.define_password_parameter("lm_password", "Password (Local Managers, if different)", required=False)
+        for n in LM_CREDENTIALS:
+            cred.define_string_parameter(f"lm{n}_locations", f"Local Manager credential {n}: locations (name;name)", required=False)
+            cred.define_string_parameter(f"lm{n}_username", f"Local Manager credential {n}: user name (if different)", required=False)
+            cred.define_password_parameter(f"lm{n}_password", f"Local Manager credential {n}: password", required=False)
 
         for key, (label, metrics, props) in MODEL.items():
             ot = d.define_object_type(key, label)
@@ -572,8 +582,20 @@ class Config:
         self.cert_warning_days = 30
         self.user = ai.get_credential_value("username") or ""
         self.password = ai.get_credential_value("password") or ""
+        self.gm2_user = ai.get_credential_value("gm2_username") or self.user
+        self.gm2_password = ai.get_credential_value("gm2_password") or self.password
         self.lm_user = ai.get_credential_value("lm_username") or self.user
         self.lm_password = ai.get_credential_value("lm_password") or self.password
+        # location name -> (user name, password), for the locations named in "Local Manager credential N". A
+        # field left empty takes the value of the shared Local Manager credential; a location named twice keeps
+        # the first credential that names it.
+        self.lm_accounts: Dict[str, Tuple[str, str]] = {}
+        for n in LM_CREDENTIALS:
+            account = (ai.get_credential_value(f"lm{n}_username") or self.lm_user,
+                       ai.get_credential_value(f"lm{n}_password") or self.lm_password)
+            for name in str(ai.get_credential_value(f"lm{n}_locations") or "").replace(",", ";").split(";"):
+                if name.strip():
+                    self.lm_accounts.setdefault(name.strip(), account)
         self.trusted = set()
         for cert in ai.get_certificates() or []:
             try:
@@ -588,14 +610,18 @@ class Config:
         self.deadline: Optional[float] = None
 
     def gm_client(self, host: str) -> NsxClient:
-        return NsxClient(host, self.user, self.password, self.timeout, self.call_budget,
+        # the first address of the account is read with the first credential, every other one with the second
+        second = host in self.gm_hosts and self.gm_hosts.index(host) > 0
+        user, password = (self.gm2_user, self.gm2_password) if second else (self.user, self.password)
+        return NsxClient(host, user, password, self.timeout, self.call_budget,
                          self.trusted, self.enforce_trust, self.ca_mode, self.cadata, self.deadline)
 
-    def lm_client(self, host: str, gm_thumbprint: Optional[str]) -> NsxClient:
+    def lm_client(self, host: str, gm_thumbprint: Optional[str], location: str = "") -> NsxClient:
         trusted = set(self.trusted)
         if gm_thumbprint:  # the Global Manager pins each Local Manager by SHA-256 thumbprint
             trusted.add(gm_thumbprint.lower().replace(":", ""))
-        return NsxClient(host, self.lm_user, self.lm_password, self.timeout, self.call_budget,
+        user, password = self.lm_accounts.get(location, (self.lm_user, self.lm_password))
+        return NsxClient(host, user, password, self.timeout, self.call_budget,
                          trusted, self.enforce_trust, self.ca_mode, self.cadata, self.deadline)
 
 
@@ -1990,7 +2016,7 @@ class Collector:
         self.props(go, {"upgrade_status": up.get("upgrade_status"), "upgrade_target_version": up.get("target_version") or "none"})
         self.read_clock(client, "gm:" + name, go)
         if cs_ok:
-            self.password_expiry(client, self.cfg.user, go)
+            self.password_expiry(client, client.username, go)
         self.gm_state[name] = {
             "mode": mode, "version": site.get("site_version"), "cert_days": c_days, "upgrade": up.get("upgrade_status"),
             "cluster": mcs.get("status") if cs_ok else None,
@@ -2199,7 +2225,7 @@ class Collector:
             self.metrics(lo, {"collector_reachable": 0})
             self.props(lo, {"collector_error": "no Local Manager address known"})
             return False
-        client = self.cfg.lm_client(address, loc.get("thumbprint"))
+        client = self.cfg.lm_client(address, loc.get("thumbprint"), loc["name"])
         self.clients.append(client)
         try:
             self.collect_lm(client, lo, loc)
@@ -2285,7 +2311,7 @@ class Collector:
         })
         self.read_clock(client, "loc:" + loc["path"], lo)
         if cs_ok:  # a cached expiry must not stand for a manager that is down
-            self.password_expiry(client, self.cfg.lm_user, lo)
+            self.password_expiry(client, client.username, lo)
         # configuration limits and overrides change slowly: read with the inventory, every INVENTORY_TTL seconds.
         # Only when the Local Manager answered in this cycle: cached values must not stand for a manager that is down.
         # A fault here leaves the values unknown and never stops the rest of the location.
