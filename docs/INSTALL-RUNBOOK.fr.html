@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NSX Federation 1.14.4 : installation depuis JFrog Artifactory</title>
+<title>NSX Federation 1.15.1 : installation depuis JFrog Artifactory</title>
 <style>
 :root {
   /* layout: a sticky step list on the left, one reading column of steps on the right; commands are the content */
@@ -116,12 +116,12 @@ th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: v
   <header class="top">
     <div class="eyebrow">VCF Operations · procédure d'installation</div>
     <p class="lang"><a href="INSTALL-RUNBOOK.html" hreflang="en" lang="en">English version</a></p>
-    <h1>Pack NSX Federation 1.14.4, installé depuis votre JFrog Artifactory</h1>
+    <h1>Pack NSX Federation 1.15.1, installé depuis votre JFrog Artifactory</h1>
     <p class="lede">Chaque image et chaque fichier vient de votre propre Artifactory. L'hôte Linux, les proxys cloud et VCF Operations n'ont besoin d'aucun accès à Internet ; seul Artifactory joint Docker Hub, une fois par version.</p>
     <div class="facts">
-      <div class="fact"><b>Version · fichier du pack</b><span>1.14.4 · NSXFederation_1.14.3.pak</span></div>
-      <div class="fact"><b>Digest de l'image de l'adaptateur</b><span>sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb</span></div>
-      <div class="fact"><b>Digest de l'image du pack</b><span>sha256:cd3c55715cbf37cbbcb1540b434fd798f542ea614edfdb2ee0bbada796294d95</span></div>
+      <div class="fact"><b>Version · fichier du pack</b><span>1.15.1 · NSXFederation_1.15.1.pak</span></div>
+      <div class="fact"><b>Digest de l'image de l'adaptateur</b><span>sha256:ee3b15f03416e4ab9845e54d596f7c352da0fca10302995a3e45ba54cecb6ccc</span></div>
+      <div class="fact"><b>Digest de l'image du pack</b><span>sha256:ffff16c99a447d0292b0582b13fdb94634836cc8caa4b589eee12b51f224efa8</span></div>
     </div>
   </header>
 
@@ -199,7 +199,7 @@ th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: v
 
     <section class="card" id="a2">
       <div class="head"><span class="num">A2</span><h3>Copier les deux images dans le dépôt des images approuvées</h3><span class="where">Hôte Linux, avec skopeo</span></div>
-      <p>Artifactory va chercher les deux images sur Docker Hub par son dépôt distant, et skopeo les copie par digest dans <code data-t="[[APPROVED]]"></code>. Les digests sont ceux des notes de la version 1.14.4.</p>
+      <p>Artifactory va chercher les deux images sur Docker Hub par son dépôt distant, et skopeo les copie par digest dans <code data-t="[[APPROVED]]"></code>. Les digests sont ceux des notes de la version 1.15.1.</p>
       <p class="note">Seulement si Artifactory utilise un certificat émis par une autorité interne, donnez d'abord cette autorité à skopeo et à Docker :</p>
       <div class="cmd"><button type="button">Copier</button><pre data-t="sudo mkdir -p /etc/containers/certs.d/[[ART]] /etc/docker/certs.d/[[ART]]
 sudo cp [[CA]] /etc/containers/certs.d/[[ART]]/ca.crt
@@ -208,11 +208,11 @@ sudo cp [[CA]] /etc/docker/certs.d/[[ART]]/ca.crt"></pre></div>
       <div class="cmd"><button type="button">Copier</button><pre data-t="ART=[[ART]]
 HUB=[[HUB]]
 APPROVED=[[APPROVED]]
-RELEASE=1.14.4
+RELEASE=1.15.1
 ART_USER=[[ART_USER]]
 read -rs ART_TOKEN
-AD_DIGEST=sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb
-PAK_DIGEST=sha256:cd3c55715cbf37cbbcb1540b434fd798f542ea614edfdb2ee0bbada796294d95"></pre></div>
+AD_DIGEST=sha256:ee3b15f03416e4ab9845e54d596f7c352da0fca10302995a3e45ba54cecb6ccc
+PAK_DIGEST=sha256:ffff16c99a447d0292b0582b13fdb94634836cc8caa4b589eee12b51f224efa8"></pre></div>
       <p>Copiez les deux images, puis relisez leurs digests :</p>
       <div class="cmd"><button type="button">Copier</button><pre data-t='C="--all --preserve-digests --src-creds $ART_USER:$ART_TOKEN --dest-creds $ART_USER:$ART_TOKEN"
 skopeo copy $C docker://$ART/$HUB/sorinplaton/nsxfederation@$AD_DIGEST      docker://$ART/$APPROVED/nsxfederation:$RELEASE
@@ -221,7 +221,7 @@ skopeo copy $C docker://$ART/$HUB/sorinplaton/nsxfederation-pak@$PAK_DIGEST dock
 for i in nsxfederation nsxfederation-pak; do
   skopeo inspect --creds "$ART_USER:$ART_TOKEN" --format "$i {{.Digest}}" docker://$ART/$APPROVED/$i:$RELEASE
 done'></pre></div>
-      <div class="expect"><b>Résultat attendu :</b> <code>nsxfederation sha256:3b8bebb2…c31cbb</code> et <code>nsxfederation-pak sha256:cd3c5571…294d95</code>, les deux digests du haut de cette page.</div>
+      <div class="expect"><b>Résultat attendu :</b> <code>nsxfederation sha256:ee3b15f0…cb6ccc</code> et <code>nsxfederation-pak sha256:ffff16c9…24efa8</code>, les deux digests du haut de cette page.</div>
       <details>
         <summary>Pas de skopeo sur l'hôte : la même copie avec Docker</summary>
         <p class="note">Docker ne conserve un digest qu'avec le magasin d'images containerd : <code>docker info</code> doit afficher <code>driver-type io.containerd.snapshotter.v1</code>. Vérifiez le digest après chaque push.</p>
@@ -244,26 +244,26 @@ docker logout $ART'></pre></div>
       <p>L'hôte a besoin de Docker et de <code>python3</code>. Ouvrez-y un terminal depuis votre poste : <code data-t="ssh [[LINUX]]"></code>.</p>
       <div class="cmd"><button type="button">Copier</button><pre data-t="ART=[[ART]]
 APPROVED=[[APPROVED]]
-RELEASE=1.14.4
+RELEASE=1.15.1
 
 docker pull $ART/$APPROVED/nsxfederation-pak:$RELEASE
 docker create --name pak $ART/$APPROVED/nsxfederation-pak:$RELEASE
 rm -rf pak && docker cp pak:/pak/. ./pak && docker rm pak
 (cd pak && sha256sum -c SHA256SUMS)"></pre></div>
-      <div class="expect"><b>Résultat attendu :</b> <code>NSXFederation_1.14.3.pak: OK</code> et <code>repack.py: OK</code>. La ligne <code>Digest:</code> de <code>docker pull</code> montre le digest de l'image du pack, <code>sha256:cd3c5571…294d95</code>.</div>
-      <p class="note">La version 1.14.4 livre le pack de version 1.14.3. C'est le nom du fichier, et la version que VCF Operations affiche.</p>
+      <div class="expect"><b>Résultat attendu :</b> <code>NSXFederation_1.15.1.pak: OK</code> et <code>repack.py: OK</code>. La ligne <code>Digest:</code> de <code>docker pull</code> montre le digest de l'image du pack, <code>sha256:ffff16c9…24efa8</code>.</div>
+      <p class="note">La version du pack est 1.15.1, comme celle de la publication. C'est celle du nom du fichier, et celle que VCF Operations affiche.</p>
       <label class="done"><input type="checkbox" id="d-s1" data-step="s1">Les deux fichiers sont sortis avec OK</label>
     </section>
 
     <section class="card" id="s2">
       <div class="head"><span class="num">2</span><h3>Faire pointer le pack vers votre Artifactory</h3><span class="where">Hôte Linux, même terminal</span></div>
       <p>Le pack publié indique au proxy cloud de récupérer l'image de l'adaptateur sur <code>ghcr.io</code>. <code>repack.py</code> est sorti de l'image du pack en même temps que le pack. Il remplace cette adresse par celle de votre dépôt et laisse le digest de l'image tel quel. Rien n'est téléchargé depuis Internet.</p>
-      <div class="cmd"><button type="button">Copier</button><pre data-t="cp pak/NSXFederation_1.14.3.pak NSXFederation_1.14.3_site.pak
-python3 pak/repack.py NSXFederation_1.14.3_site.pak $ART $APPROVED/nsxfederation
-sha256sum NSXFederation_1.14.3_site.pak"></pre></div>
-      <div class="expect"><b>Résultat attendu :</b> <code data-t="REGISTRY=[[ART]]"></code>, <code data-t="REPOSITORY=/[[APPROVED]]/nsxfederation"></code> et <code>DIGEST=sha256:3b8bebb2…c31cbb</code>, le digest de l'adaptateur du haut de cette page.</div>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="cp pak/NSXFederation_1.15.1.pak NSXFederation_1.15.1_site.pak
+python3 pak/repack.py NSXFederation_1.15.1_site.pak $ART $APPROVED/nsxfederation
+sha256sum NSXFederation_1.15.1_site.pak"></pre></div>
+      <div class="expect"><b>Résultat attendu :</b> <code data-t="REGISTRY=[[ART]]"></code>, <code data-t="REPOSITORY=/[[APPROVED]]/nsxfederation"></code> et <code>DIGEST=sha256:ee3b15f0…cb6ccc</code>, le digest de l'adaptateur du haut de cette page.</div>
       <p>Enregistrez le SHA-256 affiché par la dernière ligne, avec la demande de changement. Rapatriez ensuite le fichier sur le poste dont le navigateur l'enverra :</p>
-      <div class="cmd"><button type="button">Copier</button><pre data-t="scp [[LINUX]]:NSXFederation_1.14.3_site.pak ."></pre></div>
+      <div class="cmd"><button type="button">Copier</button><pre data-t="scp [[LINUX]]:NSXFederation_1.15.1_site.pak ."></pre></div>
       <label class="done"><input type="checkbox" id="d-s2" data-step="s2">Le pack _site désigne mon Artifactory et son SHA-256 est enregistré</label>
     </section>
 
@@ -276,7 +276,7 @@ ssh root@[[PROXY]]"></pre></div>
       <div class="cmd"><button type="button">Copier</button><pre data-t="A=[[ART]]
 mkdir -p /etc/docker/certs.d/$A
 cp [[CA]] /etc/docker/certs.d/$A/ca.crt
-D=sha256:3b8bebb2ab1f2b3a5aeea98676851ea4e3b55a826acc2153e2a4843f03c31cbb
+D=sha256:ee3b15f03416e4ab9845e54d596f7c352da0fca10302995a3e45ba54cecb6ccc
 docker pull $A/[[APPROVED]]/nsxfederation@$D"></pre></div>
       <div class="expect"><b>Résultat attendu :</b> <code>Status: Downloaded newer image</code>.</div>
       <ul>
@@ -293,9 +293,9 @@ docker pull $A/[[APPROVED]]/nsxfederation@$D"></pre></div>
       <ol class="do">
         <li>Ouvrez la console d'administration, <code data-t="https://[[OPS]]/admin"></code>. Sous Administrator Settings, Security Settings, activez « Allow unsigned PAK installation ».</li>
         <li>Comparez le fichier présent sur votre poste au SHA-256 enregistré à l'étape 2 :
-          <div class="cmd" style="margin-top:8px"><button type="button">Copier</button><pre data-t="certutil -hashfile NSXFederation_1.14.3_site.pak SHA256      # Windows
-sha256sum NSXFederation_1.14.3_site.pak                       # Linux ou macOS"></pre></div></li>
-        <li>Ouvrez l'interface du produit, <code data-t="https://[[OPS]]/ui"></code>. Sous Administration, Integrations, Repository, ajoutez un pack et choisissez <code>NSXFederation_1.14.3_site.pak</code>. Cochez « install even if already installed » et « Ignore the PAK file signature checking ».</li>
+          <div class="cmd" style="margin-top:8px"><button type="button">Copier</button><pre data-t="certutil -hashfile NSXFederation_1.15.1_site.pak SHA256      # Windows
+sha256sum NSXFederation_1.15.1_site.pak                       # Linux ou macOS"></pre></div></li>
+        <li>Ouvrez l'interface du produit, <code data-t="https://[[OPS]]/ui"></code>. Sous Administration, Integrations, Repository, ajoutez un pack et choisissez <code>NSXFederation_1.15.1_site.pak</code>. Cochez « install even if already installed » et « Ignore the PAK file signature checking ».</li>
         <li>Envoyez le fichier, acceptez l'avertissement sur le fichier non signé et attendez la fin de l'installation.</li>
         <li>Revenez à la console d'administration et désactivez « Allow unsigned PAK installation ». La console refuse le changement tant que l'installation est en cours : réessayez une fois qu'elle est terminée.</li>
       </ol>
@@ -340,7 +340,7 @@ sha256sum NSXFederation_1.14.3_site.pak                       # Linux ou macOS">
     <section class="card" id="upgrade">
       <div class="head"><h3>Mise à niveau et retour arrière</h3></div>
       <p>Pour une nouvelle version, refaites les étapes A2 et 1 à 4 avec le nouveau numéro de version et ses digests, puis arrêtez et redémarrez le compte. Pour revenir en arrière, installez de la même façon le fichier <code>_site</code> précédent. Conservez les images précédentes dans <code data-t="[[APPROVED]]"></code> jusqu'à ce que la nouvelle version fonctionne.</p>
-      <p class="note">Les mêmes étapes que <a href="INSTALL-QUICK.fr.md">INSTALL-QUICK.fr.md</a> et <a href="INSTALL-ENTERPRISE.fr.md">INSTALL-ENTERPRISE.fr.md</a>, qui donnent les raisons et les variantes. Les deux digests sont ceux des notes de la version 1.14.4.</p>
+      <p class="note">Les mêmes étapes que <a href="INSTALL-QUICK.fr.md">INSTALL-QUICK.fr.md</a> et <a href="INSTALL-ENTERPRISE.fr.md">INSTALL-ENTERPRISE.fr.md</a>, qui donnent les raisons et les variantes. Les deux digests sont ceux des notes de la version 1.15.1.</p>
     </section>
   </main>
 </div>

@@ -118,8 +118,8 @@ Docker and no registry of your own. When the cloud proxy has no internet access,
 internal registry, add the [mirror variant](#variant-mirror-the-image-to-an-internal-registry) described at the
 end of this section.
 
-The download and the checksum check were tested against the v1.14.4 release on 2026-12-09. Release 1.14.4
-carries pack version 1.14.3, so its file is `NSXFederation_1.14.3.pak`. The pull of the image from `ghcr.io` by
+The download and the checksum check were tested against the v1.15.1 release on 2026-12-21. Release 1.15.1
+carries pack version 1.15.1, so its file is `NSXFederation_1.15.1.pak`. The pull of the image from `ghcr.io` by
 the cloud proxy is not yet tested in the lab, which uses Option B.
 
 This path uses the network flows drawn below. Solid lines start at the admin workstation; dashed lines are the
@@ -142,13 +142,13 @@ cloud proxy's.
 *Run on: any machine with a browser that reaches VCF Operations.* Download the pack and its checksum from the
 [releases page](https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/latest), or with the commands
 below. The last command computes the SHA-256 of the downloaded file and compares it with the published value.
-Expected: `NSXFederation_1.14.3.pak: OK`. Anything else means the download is damaged or incomplete; download
+Expected: `NSXFederation_1.15.1.pak: OK`. Anything else means the download is damaged or incomplete; download
 it again.
 
 ```bash
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.4/NSXFederation_1.14.3.pak
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.14.4/NSXFederation_1.14.3.pak.sha256
-sha256sum -c NSXFederation_1.14.3.pak.sha256
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.15.1/NSXFederation_1.15.1.pak
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v1.15.1/NSXFederation_1.15.1.pak.sha256
+sha256sum -c NSXFederation_1.15.1.pak.sha256
 ```
 
 The pack names the image `ghcr.io/sorinplaton/nsxfederation` by digest, so the cloud proxy always runs the
@@ -236,11 +236,11 @@ Then, in the folder that holds the downloaded pack:
 
    ```bash
    set -a; source ~/fedmp.env; set +a
-   unzip -p NSXFederation_1.14.3.pak adapter.zip > /tmp/adapter.zip
+   unzip -p NSXFederation_1.15.1.pak adapter.zip > /tmp/adapter.zip
    DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
    skopeo copy --all --preserve-digests --dest-creds "$HARBOR_USER:$HARBOR_PW" \
      docker://ghcr.io/sorinplaton/nsxfederation@$DIGEST \
-     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.14.4
+     docker://$HARBOR/$HARBOR_PROJECT/nsxfederation:1.15.1
    ```
 
    Without skopeo on the host, Docker can run it from its image: define the function below in the same shell,
@@ -256,8 +256,8 @@ Then, in the folder that holds the downloaded pack:
 
    ```bash
    set -a; source ~/fedmp.env; set +a
-   python3 ~/vcf-ops-nsx-federation-mp/tools/repack.py NSXFederation_1.14.3.pak $HARBOR $HARBOR_PROJECT/nsxfederation
-   unzip -p NSXFederation_1.14.3.pak adapter.zip > /tmp/adapter.zip
+   python3 ~/vcf-ops-nsx-federation-mp/tools/repack.py NSXFederation_1.15.1.pak $HARBOR $HARBOR_PROJECT/nsxfederation
+   unzip -p NSXFederation_1.15.1.pak adapter.zip > /tmp/adapter.zip
    unzip -p /tmp/adapter.zip '*.conf' | grep -E '^(REGISTRY|REPOSITORY|DIGEST)='
    ```
 
@@ -266,7 +266,7 @@ Then, in the folder that holds the downloaded pack:
    scripted install of step 6:
 
    ```bash
-   sha256sum NSXFederation_1.14.3.pak | cut -d' ' -f1
+   sha256sum NSXFederation_1.15.1.pak | cut -d' ' -f1
    ```
 4. Scan the image in the internal registry if the organisation requires it, then install the rewritten pack
    with step 6 and continue with steps 7 to 10. The cloud proxy needs only the internal registry, not `ghcr.io`.
@@ -697,7 +697,7 @@ changes in VCF Operations.
   (`adapter image: <registry><repository>@sha256:...`). A file without that digest is not a pack of this project,
   and is refused. For a released pack, the digest is also in the release notes.
 
-For Option A, keep `NSXFederation_1.14.3.pak.sha256` next to the pack: the script checks it. Otherwise give the
+For Option A, keep `NSXFederation_1.15.1.pak.sha256` next to the pack: the script checks it. Otherwise give the
 script the checksum of the file to install, in the shell that runs it:
 
 ```bash
@@ -840,7 +840,7 @@ the machine that downloaded the pack, not on the cloud proxy. Where they are use
 and again for every new release.
 
 The commands of this section were tested against the v1.13.7 release (key, keyless, provenance and SBOM). They
-now name v1.14.4, whose release workflow ran the keyless and provenance checks before it created the release.
+now name v1.15.1, whose release workflow ran the keyless and provenance checks before it created the release.
 
 From release `v1.13.3`, the release workflow on GitHub signs the pack and the images without a key ("keyless"):
 the signature carries a certificate that names the workflow and the tag that built them, and the check compares
@@ -925,19 +925,19 @@ this tag, with GitHub Actions as the issuer. The release notes on GitHub show th
 the pack is the `.sigstore.json` file of the release.
 
 ```bash
-RELEASE=1.14.4
+RELEASE=1.15.1
 SIGNER="https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml@refs/tags/v$RELEASE"
 ISSUER=https://token.actions.githubusercontent.com
-curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v$RELEASE/NSXFederation_1.14.3.pak.sigstore.json
+curl -LO https://github.com/sorinplaton/vcf-ops-nsx-federation-mp/releases/download/v$RELEASE/NSXFederation_1.15.1.pak.sigstore.json
 
 cosign verify-blob --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
-  --bundle NSXFederation_1.14.3.pak.sigstore.json NSXFederation_1.14.3.pak
-unzip -p NSXFederation_1.14.3.pak adapter.zip > /tmp/adapter.zip
+  --bundle NSXFederation_1.15.1.pak.sigstore.json NSXFederation_1.15.1.pak
+unzip -p NSXFederation_1.15.1.pak adapter.zip > /tmp/adapter.zip
 DIGEST=$(unzip -p /tmp/adapter.zip '*.conf' | sed -n 's/^DIGEST=//p')
 cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" ghcr.io/sorinplaton/nsxfederation@$DIGEST
 ```
 
-The file names carry the pack version, which is 1.14.3 for release 1.14.4. For another release, replace it with
+The file names carry the pack version, which is 1.15.1 for release 1.15.1. For another release, replace it with
 the pack version of that release (`1.13.0` for releases 1.13.0 to 1.13.7). Expected: `Verified OK`, then the
 list of checks cosign made. The commands reach the same hosts as the key-based check. They were tested against
 `v1.13.3`, the first keyless release, on 2026-11-26.
@@ -950,7 +950,7 @@ commit, the workflow and the runner that built them. The GitHub CLI checks the a
 and prints:
 
 ```bash
-gh attestation verify NSXFederation_1.14.3.pak -R sorinplaton/vcf-ops-nsx-federation-mp \
+gh attestation verify NSXFederation_1.15.1.pak -R sorinplaton/vcf-ops-nsx-federation-mp \
   --signer-workflow sorinplaton/vcf-ops-nsx-federation-mp/.github/workflows/release.yml
 gh attestation verify oci://ghcr.io/sorinplaton/nsxfederation@$DIGEST -R sorinplaton/vcf-ops-nsx-federation-mp
 cosign verify-attestation --type cyclonedx --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" \
@@ -987,12 +987,12 @@ needs the Sigstore services (`tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev`) 
 Without `FEDMP_VERIFY=1`, the script prints `signatures: not checked` and ignores the `.sigstore.json`.
 
 ```bash
-FEDMP_VERIFY=1 FEDMP_RELEASE=1.14.4 install/install_unsigned.sh "$PAK"
+FEDMP_VERIFY=1 FEDMP_RELEASE=1.15.1 install/install_unsigned.sh "$PAK"
 ```
 
 Two settings apply only with `FEDMP_VERIFY=1`:
 
-- `FEDMP_RELEASE=<release>` (for example `FEDMP_RELEASE=1.14.4`) accepts only the signatures of the workflow
+- `FEDMP_RELEASE=<release>` (for example `FEDMP_RELEASE=1.15.1`) accepts only the signatures of the workflow
   run of that tag, so an older signed release is refused.
 - `FEDMP_IMAGE_REPO` names where the image signature is read, by default `ghcr.io/sorinplaton/nsxfederation`.
   The digest is the same on Docker Hub and in a registry that mirrors the image, so any of them can be named,
