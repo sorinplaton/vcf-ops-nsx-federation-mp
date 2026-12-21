@@ -258,7 +258,7 @@ The commands below use these settings. Set them in each new shell; the token is 
 ART=artifactory.example.com          # Artifactory host name, with :port if it is not 443
 HUB=dockerhub-remote                 # key of the Docker Hub remote repository
 APPROVED=vcfops-approved             # key of the local repository of step 1
-RELEASE=1.14.4                       # release to install: the GitHub release tag without the v
+RELEASE=1.15.1                       # release to install: the GitHub release tag without the v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # identity token of the promotion account
 ```
@@ -759,7 +759,7 @@ signed.
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # only after the cosign copy above
-export FEDMP_RELEASE=<release, e.g. 1.14.4>                           # optional: refuses the signatures of other releases
+export FEDMP_RELEASE=<release, e.g. 1.15.1>                           # optional: refuses the signatures of other releases
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # must end without an error
 install/install_unsigned.sh NSXFederation_${V}_site.pak
 ```

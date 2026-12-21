@@ -273,7 +273,7 @@ enregistré :
 ART=artifactory.example.com          # nom d'hôte d'Artifactory, avec :port s'il n'écoute pas sur 443
 HUB=dockerhub-remote                 # clé du dépôt distant Docker Hub
 APPROVED=vcfops-approved             # clé du dépôt local de l'étape 1
-RELEASE=1.14.4                       # version à installer : le tag de la version GitHub sans le v
+RELEASE=1.15.1                       # version à installer : le tag de la version GitHub sans le v
 ART_USER=svc-vcfops-promote
 read -rs ART_TOKEN                   # jeton d'identité du compte de promotion
 ```
@@ -802,7 +802,7 @@ Faire pointer `FEDMP_IMAGE_REPO` vers `vcfops-approved` une fois les signatures 
 ```bash
 export FEDMP_PAK_SHA256=<the SHA-256 of step 7>
 export FEDMP_VERIFY=1 FEDMP_IMAGE_REPO=$ART/$APPROVED/nsxfederation    # seulement après le cosign copy ci-dessus
-export FEDMP_RELEASE=<version, ex. 1.14.4>                            # facultatif : refuse les signatures des autres versions
+export FEDMP_RELEASE=<version, ex. 1.15.1>                            # facultatif : refuse les signatures des autres versions
 install/verify_pak.sh NSXFederation_${V}_site.pak                     # doit se terminer sans erreur
 install/install_unsigned.sh NSXFederation_${V}_site.pak
 ```

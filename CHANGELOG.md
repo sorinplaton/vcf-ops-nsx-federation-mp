@@ -2,7 +2,7 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## 1.15.1 (not published)
+## 1.15.1 (2026-12-21)
 
 Pack version 1.15.1. The adapter image changes its base only: the adapter code, the object model and the alert,
 symptom and recommendation definitions are those of 1.15.0.

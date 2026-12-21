@@ -4,7 +4,7 @@
 
 A management pack for VCF Operations 9.1.1 that monitors NSX Federation (NSX 9.1). It is written in Python with
 the [VCF Operations Integration SDK](https://vmware.github.io/vmware-vcf-operations-integration-sdk/introduction).
-The latest release is 1.14.4 and its pack version is 1.14.3. The release number changes with every publication,
+The latest release is 1.15.1 and its pack version is 1.15.1. The release number changes with every publication,
 and the pack version changes only with the content of the pack, so the two can differ: releases 1.13.1 to 1.13.7
 carry pack 1.13.0.
 
@@ -223,7 +223,7 @@ on a collector group of two cloud proxies (VCF Operations 9.1.2). After the shut
 account, the other member collected 649 seconds later from the image it already held, and the account moved back
 when the first member returned. The active Global Manager was powered off during these runs (first both Global
 Managers, then only the active one), so they show the degraded mode and its alerts, which were open on the
-federation object, not a complete collection. Release 1.14.4 itself has not been installed in the lab.
+federation object, not a complete collection. Releases 1.14.4 and 1.15.1 themselves have not been installed in the lab.
 [SUPPORT.md](SUPPORT.md#what-was-tested-with-what) lists what was tested and what was not.
 
 ## Support
