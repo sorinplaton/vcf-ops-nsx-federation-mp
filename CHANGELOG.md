@@ -2,7 +2,16 @@
 
 Each release has a tag `v<version>`; the commit messages give the details.
 
-## 1.15.0 (not published)
+## 1.15.1 (not published)
+
+Pack version 1.15.1. The adapter image changes its base only: the adapter code, the object model and the alert,
+symptom and recommendation definitions are those of 1.15.0.
+
+- Adapter image: the Wolfi base moves to `sha256:08fde33c72c0…`, which carries glibc 2.44-r38. The previous base had
+  2.44-r32, with a HIGH privilege escalation issue in programs that run with raised privileges (CVE-2026-136270,
+  fixed in 2.44-r34). The weekly scan of the released image (`scan-released`) found it on 2026-12-21 in 1.15.0.
+
+## 1.15.0 (2026-12-18)
 
 Pack version 1.15.0. The managers of a federation no longer have to share one password.
 
